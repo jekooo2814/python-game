@@ -698,9 +698,9 @@ function drawGuardian(ctx, j, t, camX, camY){
   const cleared = S && j < S.room;
   const boss = j === BOSS_INDEX;
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-  ctx.font = "bold 12px 'Trebuchet MS', sans-serif";
+  ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
   const label = (boss ? "👹 " : "Sala " + (j + 1) + " · ") + ROOM_LABELS[j];
-  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.8)";
+  ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.85)";
   ctx.fillStyle = cleared ? "rgba(201,183,143,.55)" : "rgba(246,232,200,.92)";
   ctx.strokeText(label, p.x, r.y + 21); ctx.fillText(label, p.x, r.y + 21);
 
@@ -760,10 +760,10 @@ function drawGuardian(ctx, j, t, camX, camY){
   // aviso de interacción
   if(S && Math.hypot(S.px - p.x, S.py - p.y) <= 72){
     const txt = "E · Hablar  (o toca aquí)";
-    ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
-    const w = ctx.measureText(txt).width + 22;
-    const bx = p.x - w / 2, by = p.y - R - (boss ? 44 : 30);
-    ctx.fillStyle = "rgba(18,12,6,.94)"; rr(ctx, bx, by - 19, w, 28, 9); ctx.fill();
+    ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
+    const w = ctx.measureText(txt).width + 24;
+    const bx = p.x - w / 2, by = p.y - R - (boss ? 46 : 32);
+    ctx.fillStyle = "rgba(18,12,6,.94)"; rr(ctx, bx, by - 20, w, 30, 10); ctx.fill();
     ctx.strokeStyle = "#ffb347"; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = "#ffe1b0"; ctx.fillText(txt, p.x, by);
   }
@@ -1369,7 +1369,7 @@ function renderHUD(){
   $("hud-name").textContent = "👤 " + S.name;
   $("hud-lives").textContent = "❤".repeat(Math.max(0, S.lives)) + "🤍".repeat(Math.max(0, MAX_LIVES - S.lives)) + ` ${S.lives}/${MAX_LIVES}`;
   $("hud-points").textContent = "⭐ " + S.points + " pts";
-  $("hud-room").textContent = S.room >= BOSS_INDEX ? "👹 Guarida del Guardián" : `🚪 Sala ${S.room + 1}/${TOTAL_ROOMS} + 👹`;
+  $("hud-room").textContent = S.room >= BOSS_INDEX ? "👹 Guarida del Guardián" : `🚪 Sala ${S.room + 1}/${TOTAL_ROOMS}`;
   renderMap();
   renderObjective();
 }
