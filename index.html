@@ -28,7 +28,12 @@
     min-height:100vh;
     padding:18px 14px 48px;
   }
-  .wrap{max-width:940px;margin:0 auto}
+  .wrap{max-width:1000px;margin:0 auto}
+  body:has(#screen-map.active) .sigil{display:none}
+  body:has(#screen-map.active) .subtitle{display:none}
+  body:has(#screen-map.active) h1.game-title{font-size:1.5rem;margin-top:0}
+  body:has(#screen-map.active) .map{margin-top:8px}
+  body:has(#screen-map.active) footer{display:none}
 
   /* ------- Cabecera / HUD ------- */
   header{text-align:center;margin-bottom:6px;position:relative}
@@ -121,7 +126,7 @@
     border:3px solid var(--wall);background:#0e0a06;
     box-shadow:0 16px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,220,160,.06);
   }
-  canvas#game{display:block;width:100%;height:auto;aspect-ratio:880 / 520;touch-action:none;cursor:pointer}
+  canvas#game{display:block;width:100%;height:auto;aspect-ratio:960 / 560;touch-action:none;cursor:pointer}
   .map-msg{
     position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(8px);
     background:rgba(18,12,6,.94);border:2px solid var(--torch);color:#ffe1b0;
@@ -286,6 +291,7 @@
         <div><b>✍️ Responde</b>: escribe y pulsa <kbd>Enter</kbd>, elige una opción o lanza los dados.</div>
         <div><b>❤ 3 vidas</b>: cada fallo quita una. Acertar a la primera da 100 pts (40 tras fallar). La pista resta 20 pts.</div>
         <div><b>✨ Mejoras tipo comodín</b>: al superar cada sala eliges 1 de 3 mejoras (más puntos, escudo, café…) para construir tu combinación. Máximo 5.</div>
+        <div><b>⭐ Fragmentos de código</b>: cada sala esconde 3. Camina sobre ellos para recogerlos y gana +10 pts por cada uno.</div>
       </div>
 
       <p>La mazmorra tiene <strong>11 salas</strong> (una por ejercicio del temario) y la <strong>guarida del jefe final</strong>.
@@ -326,7 +332,7 @@
       </div>
       <div class="upgrades-bar" id="upgrades-bar" aria-label="Mejoras de la partida" hidden></div>
       <div class="canvas-wrap">
-        <canvas id="game" width="880" height="520" aria-label="Mapa de la mazmorra"></canvas>
+        <canvas id="game" width="960" height="560" aria-label="Mapa de la mazmorra 2D"></canvas>
         <div class="map-msg" id="map-msg" role="status" aria-live="polite"></div>
       </div>
       <div class="controls-bar">
@@ -506,6 +512,7 @@ function sfx(kind){
   else if(kind === "win"){ [72,76,79,84,88,84,88,91].forEach((n,i)=>tone(n, t + i*0.14, 0.3, "triangle", 0.16)); }
   else if(kind === "lose"){ [57,55,53,50,45].forEach((n,i)=>tone(n, t + i*0.16, 0.32, "sawtooth", 0.11)); }
   else if(kind === "reward"){ [74,77,81,86].forEach((n,i)=>tone(n, t + i*0.08, 0.24, "triangle", 0.14)); }
+  else if(kind === "pick"){ tone(88, t, 0.08, "triangle", 0.12); tone(93, t + 0.06, 0.12, "triangle", 0.11); }
 }
 function scheduleMusic(){
   if(!audioCtx || !musicOn || audioCtx.state !== "running") return;
@@ -590,6 +597,9 @@ function loadSave(){
     d.shieldUsedRoom = !!d.shieldUsedRoom;
     if(typeof d.roomBasePoints !== "number") d.roomBasePoints = d.points || 0;
     if(!Array.isArray(d.pendingOffers)) d.pendingOffers = null;
+    if(!Array.isArray(d.collected)) d.collected = [];
+    d.face = d.face || "down";
+    d.dustT = 0;
     d.moving = false;
     return d;
   } catch(e){ return null; }
@@ -599,7 +609,7 @@ function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
 /* ============================================================
    MUNDO 2D: habitaciones, pasillos, puertas y guardianes
    ============================================================ */
-const VIEW_W = 880, VIEW_H = 520;
+const VIEW_W = 960, VIEW_H = 560, ZOOM = 1.5;
 const TS = 24, RCOLS = 4, RROWS = 3, RW = 11 * TS, RH = 7 * TS, GAP = 72, CORW = 40;
 const WORLD_W = RCOLS * RW + (RCOLS - 1) * GAP; // 1272
 const WORLD_H = RROWS * RH + (RROWS - 1) * GAP; // 648
@@ -660,12 +670,42 @@ function canStand(x, y){
   }
   return true;
 }
+const cam = {x: 0, y: 0};
 function cameraFor(px, py){
+  const vw = VIEW_W / ZOOM, vh = VIEW_H / ZOOM;
   return {
-    x: Math.max(0, Math.min(WORLD_W - VIEW_W, px - VIEW_W / 2)),
-    y: Math.max(0, Math.min(WORLD_H - VIEW_H, py - VIEW_H / 2))
+    x: Math.max(0, Math.min(WORLD_W - vw, px - vw / 2)),
+    y: Math.max(0, Math.min(WORLD_H - vh, py - vh / 2))
   };
 }
+function snapCamera(){
+  if(!S) return;
+  const t = cameraFor(S.px, S.py);
+  cam.x = t.x; cam.y = t.y;
+}
+
+/* Fragmentos de código ⭐ (3 por sala) y antorchas animadas */
+const FRAGMENTS = [];
+for(let i = 0; i <= BOSS_INDEX; i++){
+  const r = ROOM_RECTS[i];
+  for(let k = 0; k < 3; k++){
+    let fx = r.x + 32 + hash2(i * 13 + k, 5) * (RW - 64);
+    let fy = r.y + 40 + hash2(i * 13 + k, 11) * (RH - 68);
+    const g = guardianPos(i);
+    if(Math.hypot(fx - g.x, fy - g.y) < 36) fx += fx < g.x ? -46 : 46;
+    if(i === 0 && Math.hypot(fx - (r.x + RW / 2), fy - (r.y + RH / 2 + 56)) < 32) fy = r.y + 40;
+    fx = Math.max(r.x + 18, Math.min(r.x + RW - 18, fx));
+    fy = Math.max(r.y + 34, Math.min(r.y + RH - 18, fy));
+    FRAGMENTS.push({id: i + "-" + k, room: i, x: fx, y: fy, seed: i * 7 + k});
+  }
+}
+const TORCHES = [];
+for(let i = 0; i <= BOSS_INDEX; i++){
+  const r = ROOM_RECTS[i];
+  TORCHES.push({x: r.x + 22, y: r.y + 16, seed: i * 3.1});
+  TORCHES.push({x: r.x + r.w - 22, y: r.y + 16, seed: i * 3.1 + 40});
+}
+
 
 /* ============================================================
    DIBUJO EN CANVAS 2D
@@ -691,10 +731,12 @@ function hash2(x, y){
 
 function buildWorldCanvas(){
   try {
+    const RS = 2; // se dibuja al doble de resolución para que se vea nítido con el zoom
     const c = document.createElement("canvas");
-    c.width = WORLD_W; c.height = WORLD_H;
+    c.width = WORLD_W * RS; c.height = WORLD_H * RS;
     const g = c.getContext && c.getContext("2d");
     if(!g) return null;
+    if(g.scale) g.scale(RS, RS);
     g.fillStyle = "#0f0b07"; g.fillRect(0, 0, WORLD_W, WORLD_H);
     // pasillos (base)
     for(const co of CORRIDORS){
@@ -862,26 +904,91 @@ function drawGuardian(ctx, j, t, camX, camY){
   }
 }
 
+function drawTorch(ctx, f, t){
+  const fl = 0.7 + 0.3 * Math.sin(t / 90 + f.seed) * Math.sin(t / 53 + f.seed * 1.7);
+  const g = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, 34);
+  g.addColorStop(0, `rgba(255,190,90,${(0.46 * fl).toFixed(3)})`);
+  g.addColorStop(1, "rgba(255,120,40,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, 38, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ff8c42";
+  ctx.beginPath();
+  ctx.moveTo(f.x - 3.2, f.y + 3);
+  ctx.quadraticCurveTo(f.x - 4, f.y - 4 - fl * 3, f.x + Math.sin(t / 110 + f.seed) * 1.3, f.y - 9 - fl * 5);
+  ctx.quadraticCurveTo(f.x + 4, f.y - 4 - fl * 3, f.x + 3.2, f.y + 3);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ffe27a";
+  ctx.beginPath();
+  ctx.moveTo(f.x - 1.6, f.y + 2.6);
+  ctx.quadraticCurveTo(f.x, f.y - 6 - fl * 4, f.x + 1.6, f.y + 2.6);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawFragment(ctx, f, t){
+  const y = f.y + Math.sin(t / 320 + f.seed) * 3;
+  const g = ctx.createRadialGradient(f.x, y, 1, f.x, y, 20);
+  g.addColorStop(0, "rgba(255,224,102,.55)"); g.addColorStop(1, "rgba(255,200,60,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, y, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffe066"; ctx.strokeStyle = "#fff8cf"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(f.x, y - 8); ctx.lineTo(f.x + 5.6, y); ctx.lineTo(f.x, y + 8); ctx.lineTo(f.x - 5.6, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // destello giratorio
+  const a = t / 500 + f.seed;
+  ctx.globalAlpha = 0.75; ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * 9, y - 8 + Math.sin(a * 1.3) * 3, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(f.x - Math.cos(a * 0.7) * 8, y + 6 + Math.sin(a) * 2, 1, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
 function drawPlayer(ctx, t){
-  const bob = S.moving ? Math.sin(S.walk) * 2 : 0;
-  const x = S.px, y = S.py + bob, d = S.dir || 1;
-  ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.beginPath(); ctx.ellipse(S.px, S.py + 12, 12, 4.6, 0, 0, Math.PI * 2); ctx.fill();
-  // capa
-  ctx.fillStyle = "#2f5f88"; ctx.beginPath(); ctx.arc(x, y + 2, 11, 0, Math.PI * 2); ctx.fill();
-  // cuerpo / capucha
-  ctx.fillStyle = "#4b8bbe"; ctx.beginPath(); ctx.arc(x, y - 1, 10.5, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 1.6; ctx.stroke();
-  // bufanda
-  ctx.strokeStyle = "#ffb347"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y + 2, 9, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-  // cara
-  ctx.fillStyle = "#ffe2bd"; ctx.beginPath(); ctx.arc(x + d * 1.4, y - 2, 6.6, 0, Math.PI * 2); ctx.fill();
-  // ojos
-  ctx.fillStyle = "#1a1208";
-  ctx.beginPath(); ctx.arc(x + d * 1.4 - 2.4, y - 3, 1.35, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + d * 1.4 + 2.4, y - 3, 1.35, 0, Math.PI * 2); ctx.fill();
-  // sombrero
-  ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.ellipse(x + d * 0.8, y - 9, 10, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(x - 6 + d, y - 10); ctx.lineTo(x + d, y - 19); ctx.lineTo(x + 6 + d, y - 10); ctx.closePath(); ctx.fill();
+  const face = S.face || "down";
+  const step = S.moving ? Math.sin(S.walk || 0) : 0;
+  const bob = S.moving ? Math.abs(Math.sin(S.walk || 0)) * 1.6 : Math.sin(t / 600) * 0.9;
+  const x = S.px, y = S.py;
+  // sombra
+  ctx.fillStyle = "rgba(0,0,0,.45)";
+  ctx.beginPath(); ctx.ellipse(x, y + 12, 11.5, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+  // pies animados
+  ctx.fillStyle = "#2a1d12";
+  const fx = face === "left" ? -1 : face === "right" ? 1 : 0;
+  ctx.beginPath(); ctx.ellipse(x - 4.2 + fx, y + 10 + step * 2.6, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 4.2 + fx, y + 10 - step * 2.6, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+  // capa y cuerpo
+  const by = y - 1 - bob;
+  ctx.fillStyle = "#356a99";
+  ctx.beginPath(); ctx.ellipse(x, by + 4, 10.5, 9.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#4b8bbe";
+  ctx.beginPath(); ctx.ellipse(x, by + 1.5, 9.6, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 1.5; ctx.stroke();
+  // bufanda naranja
+  ctx.strokeStyle = "#ffb347"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(x, by + 1, 8.6, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+  ctx.lineCap = "butt";
+  // cabeza
+  const hx = x + (face === "left" ? -1.2 : face === "right" ? 1.2 : 0);
+  const hy = by - 7.5;
+  ctx.fillStyle = "#ffe2bd";
+  ctx.beginPath(); ctx.arc(hx, hy, 6.6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 1.2; ctx.stroke();
+  // ojos según la dirección
+  if(face !== "up"){
+    ctx.fillStyle = "#1a1208";
+    if(face === "left" || face === "right"){
+      const eo = face === "left" ? -2.2 : 2.2;
+      ctx.beginPath(); ctx.arc(hx + eo, hy - 0.4, 1.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx + eo * 0.3, hy - 0.4, 1.15, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(hx - 2.4, hy - 0.4, 1.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx + 2.4, hy - 0.4, 1.35, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // gorro naranja con pompón
+  ctx.fillStyle = "#ffb347";
+  ctx.beginPath();
+  ctx.arc(hx, hy - 1, 6.9, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.quadraticCurveTo(hx + 8.4, hy - 9.5, hx, hy - 13.5);
+  ctx.quadraticCurveTo(hx - 8.4, hy - 9.5, hx - 6.8, hy - 3);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ffd43b";
+  ctx.beginPath(); ctx.arc(hx, hy - 14, 1.8, 0, Math.PI * 2); ctx.fill();
 }
 
 function draw(t){
@@ -890,35 +997,47 @@ function draw(t){
   const ctx = cv.getContext && cv.getContext("2d");
   if(!ctx) return;
   if(!worldCanvas) worldCanvas = buildWorldCanvas();
-  const cam = cameraFor(S.px, S.py);
   if(ctx.setTransform) ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
-  ctx.fillStyle = "#0d0906"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillStyle = "#0b0805"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   ctx.save();
-  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
-  if(worldCanvas) ctx.drawImage(worldCanvas, 0, 0);
+  ctx.scale(ZOOM, ZOOM);
+  ctx.translate(-Math.round(cam.x * 4) / 4, -Math.round(cam.y * 4) / 4);
+  if(worldCanvas) ctx.drawImage(worldCanvas, 0, 0, WORLD_W, WORLD_H);
+  // antorchas con llama animada
+  for(const f of TORCHES) drawTorch(ctx, f, t);
   // muros de energía (puertas bloqueadas)
   for(let i = 0; i < CORRIDORS.length; i++){ if(gateLocked(i)) drawGate(ctx, CORRIDORS[i], t); }
+  // fragmentos de código ⭐
+  for(const f of FRAGMENTS){ if(!S.collected.includes(f.id)) drawFragment(ctx, f, t); }
   // guardianes
   for(let j = 0; j <= BOSS_INDEX; j++) drawGuardian(ctx, j, t, cam.x, cam.y);
   // jugador
   drawPlayer(ctx, t);
+  // partículas (polvo al caminar y chispas)
+  for(const p of particles){
+    const a = Math.max(0, p.life / p.max);
+    ctx.globalAlpha = a; ctx.fillStyle = p.col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   ctx.restore();
   // textos flotantes de puntos (espacio de pantalla)
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-  ctx.font = "bold 22px 'Trebuchet MS', sans-serif";
+  ctx.font = "bold 24px 'Trebuchet MS', sans-serif";
   for(const p of pops){
     const a = Math.max(0, Math.min(1, p.life / 0.45));
     ctx.globalAlpha = a;
+    const sx = (p.x - cam.x) * ZOOM, sy = (p.y - cam.y) * ZOOM;
     ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.85)";
-    ctx.strokeText(p.text, p.x - cam.x, p.y - cam.y);
-    ctx.fillStyle = p.col; ctx.fillText(p.text, p.x - cam.x, p.y - cam.y);
+    ctx.strokeText(p.text, sx, sy);
+    ctx.fillStyle = p.col; ctx.fillText(p.text, sx, sy);
   }
   ctx.globalAlpha = 1;
   // viñeta
   if(ctx.createRadialGradient){
     const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.72);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.45)");
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.5)");
     ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 }
@@ -927,38 +1046,75 @@ function draw(t){
 let lastT = 0;
 function update(dt){
   if(!S) return;
+  if(!Array.isArray(S.collected)) S.collected = [];
   let dx = 0, dy = 0;
   if(keys.ArrowLeft || keys.a) dx -= 1;
   if(keys.ArrowRight || keys.d) dx += 1;
   if(keys.ArrowUp || keys.w) dy -= 1;
   if(keys.ArrowDown || keys.s) dy += 1;
-  if(dx === 0 && dy === 0){ S.moving = false; return; }
-  const len = Math.hypot(dx, dy); dx /= len; dy /= len;
-  if(dx < 0) S.dir = -1; else if(dx > 0) S.dir = 1;
   let moved = false;
-  const nx = S.px + dx * SPEED * dt, ny = S.py + dy * SPEED * dt;
-  if(canStand(nx, S.py)){ S.px = nx; moved = true; }
-  if(canStand(S.px, ny)){ S.py = ny; moved = true; }
+  if(dx !== 0 || dy !== 0){
+    const len = Math.hypot(dx, dy); dx /= len; dy /= len;
+    if(Math.abs(dx) > Math.abs(dy)) S.face = dx < 0 ? "left" : "right";
+    else S.face = dy < 0 ? "up" : "down";
+    const nx = S.px + dx * SPEED * dt, ny = S.py + dy * SPEED * dt;
+    if(canStand(nx, S.py)){ S.px = nx; moved = true; }
+    if(canStand(S.px, ny)){ S.py = ny; moved = true; }
+  }
   S.moving = moved;
-  if(moved) S.walk = (S.walk || 0) + dt * 11;
+  if(moved){
+    S.walk = (S.walk || 0) + dt * 12;
+    S.dustT = (S.dustT || 0) + dt;
+    if(S.dustT > 0.09){
+      S.dustT = 0;
+      particles.push({x: S.px + rnd(-3, 3), y: S.py + 11, vx: rnd(-10, 10), vy: -rnd(4, 16), life: 0.45, max: 0.45, size: 1.5 + Math.random() * 2, col: "#b99a6b"});
+    }
+  }
+  // recoger fragmentos de código caminando sobre ellos
+  for(const f of FRAGMENTS){
+    if(S.collected.includes(f.id)) continue;
+    if(Math.hypot(S.px - f.x, S.py - f.y) <= 15){
+      S.collected.push(f.id);
+      S.points += 10;
+      addPop("+10", f.x, f.y - 14, "#ffe066");
+      burst(f.x, f.y, "#ffe066");
+      sfx("pick");
+      renderHUD();
+      save();
+    }
+  }
+  // cámara con seguimiento suave
+  const tg = cameraFor(S.px, S.py);
+  const k = Math.min(1, dt * 8);
+  cam.x += (tg.x - cam.x) * k;
+  cam.y += (tg.y - cam.y) * k;
 }
 function frame(t){
   const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0;
   lastT = t;
   if(S && mapActive() && !overlayOpen()) update(dt);
-  if(S && mapActive()) updatePops(dt);
+  if(S && mapActive()) updateFx(dt);
   if(S && mapActive() && !overlayOpen()) draw(t);
   try { window.requestAnimationFrame(frame); } catch(e){}
 }
 function mapActive(){ return $("screen-map").classList.contains("active"); }
 function overlayOpen(){ return !$("challenge-overlay").hidden || !$("upgrade-overlay").hidden; }
 
-/* ---------- Textos flotantes de puntos (canvas) ---------- */
+/* ---------- Textos flotantes y partículas (canvas) ---------- */
 let pops = [];
+let particles = [];
 function addPop(text, x, y, col){ pops.push({text, x, y, col: col || "#ffd43b", life: 1.5}); }
-function updatePops(dt){
+function burst(x, y, col){
+  for(let i = 0; i < 10; i++){
+    const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 70;
+    particles.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: 0.5, max: 0.5, size: 1.6 + Math.random() * 2, col: col || "#ffe066"});
+  }
+}
+function updateFx(dt){
   for(const p of pops){ p.y -= 34 * dt; p.life -= dt; }
   if(pops.length) pops = pops.filter(p => p.life > 0);
+  for(const p of particles){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.life -= dt; }
+  if(particles.length) particles = particles.filter(p => p.life > 0);
 }
 
 let msgTimer = null;
@@ -1469,10 +1625,12 @@ function renderObjective(){
   const o = $("map-objective");
   if(!o) return;
   if(!S){ o.textContent = ""; return; }
+  const got = FRAGMENTS.filter(f => f.room === S.room && Array.isArray(S.collected) && S.collected.includes(f.id)).length;
+  const frag = ` · ⭐ <b>${got}/3</b> fragmentos`;
   if(S.room >= BOSS_INDEX){
-    o.innerHTML = "Objetivo: entra en la <b>guarida 👹</b> y derrota al Guardián (6 retos, acierta 5).";
+    o.innerHTML = `Objetivo: entra en la <b>guarida 👹</b> y derrota al Guardián (6 retos, acierta 5)${frag}.`;
   } else {
-    o.innerHTML = `Objetivo: <b>Sala ${S.room + 1}/${TOTAL_ROOMS}</b> · habla con el guardián (${esc(S.roomObj.tag || "")}).`;
+    o.innerHTML = `Objetivo: <b>Sala ${S.room + 1}/${TOTAL_ROOMS}</b> · habla con el guardián (${esc(S.roomObj.tag || "")})${frag}.`;
   }
 }
 function renderUpgradesBar(){
@@ -1978,14 +2136,16 @@ function newGame(name){
     name, lives: MAX_LIVES, maxLives: MAX_LIVES, points: 0, room: 0, step: 0, hints: 0,
     hintUsed: false, wrong: 0, bossResults: [], roomObj: buildRoom(0),
     upgrades: [], streak: 0, roomWrong: 0, shieldUsedRoom: false, roomBasePoints: 0, pendingOffers: null,
-    px: r.x + RW / 2, py: r.y + RH / 2 + 56, dir: 1, walk: 0, moving: false
+    collected: [], face: "down", dir: 1, walk: 0, moving: false, dustT: 0,
+    px: r.x + RW / 2, py: r.y + RH / 2 + 56
   };
 }
 function startGame(name){
   ensureAudio();
   if(musicOn) sfx("talk");
   S = newGame(name);
-  pops = [];
+  pops = []; particles = [];
+  snapCamera();
   save();
   $("challenge-overlay").hidden = true;
   $("upgrade-overlay").hidden = true;
@@ -2021,7 +2181,7 @@ function endGame(won){
   const roomsDone = won ? BOSS_INDEX + 1 : Math.min(S.room, BOSS_INDEX);
   $("challenge-overlay").hidden = true;
   $("upgrade-overlay").hidden = true;
-  pops = [];
+  pops = []; particles = [];
   busy = false;
   for(const k in keys) keys[k] = false;
   sfx(won ? "win" : "lose");
@@ -2062,7 +2222,8 @@ $("btn-continue").addEventListener("click", () => {
   for(const k in keys) keys[k] = false;
   $("challenge-overlay").hidden = true;
   $("upgrade-overlay").hidden = true;
-  pops = [];
+  pops = []; particles = [];
+  snapCamera();
   lastT = 0;
   show("screen-map");
   renderHUD();
@@ -2134,8 +2295,7 @@ $("game").addEventListener("click", e => {
   if(!r.width || !r.height) return;
   const sx = (e.clientX - r.left) * (VIEW_W / r.width);
   const sy = (e.clientY - r.top) * (VIEW_H / r.height);
-  const cam = cameraFor(S.px, S.py);
-  const wx = sx + cam.x, wy = sy + cam.y;
+  const wx = sx / ZOOM + cam.x, wy = sy / ZOOM + cam.y;
   const g = guardianPos(S.room);
   const R = S.room === BOSS_INDEX ? 34 : 26;
   if(Math.hypot(wx - g.x, wy - g.y) <= R) openChallenge();
