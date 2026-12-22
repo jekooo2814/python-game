@@ -214,6 +214,36 @@
   .boss-note{color:var(--parchment-dim);margin:6px 0 0;font-size:.92rem}
   .boss-note b{color:var(--parchment)}
 
+  /* ------- Mejoras (comodines) ------- */
+  .upgrades-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .up-chip{
+    background:linear-gradient(180deg,#4a2c68,#2f1b45);border:2px solid #ffc85a;color:#f4e8ff;
+    border-radius:10px;padding:6px 11px;font-size:.82rem;font-weight:700;
+    box-shadow:0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);cursor:help;
+  }
+  .up-chip b{font-size:1rem;margin-right:3px}
+  .upgrade-panel{max-width:840px}
+  .upgrade-title{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .upgrade-title .room-icon{font-size:1.9rem;background:linear-gradient(180deg,#4a2c68,#22122f);border-color:#ffc85a}
+  .upgrade-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 8px}
+  @media(max-width:660px){.upgrade-cards{grid-template-columns:1fr}}
+  .up-card{
+    font-family:inherit;cursor:pointer;text-align:center;color:#fff;border-radius:16px;
+    padding:18px 12px 16px;border:3px solid #ffc85a;
+    background:radial-gradient(circle at 50% 0%, #6a3d8f, #3b2352 72%);
+    box-shadow:0 10px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16);
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .up-card:hover{transform:translateY(-4px);box-shadow:0 16px 28px rgba(0,0,0,.55);filter:brightness(1.06)}
+  .up-card:active{transform:translateY(-1px)}
+  .up-card:focus-visible{outline:3px solid var(--py-yellow);outline-offset:2px}
+  .up-icon{font-size:2.3rem;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+  .up-name{font-weight:800;font-size:1.06rem;color:#ffe9a8;letter-spacing:.3px}
+  .up-desc{font-size:.9rem;color:#eadcf8;line-height:1.45;font-weight:500}
+  .up-note{font-size:.92rem;color:var(--parchment-dim);line-height:1.6;margin:6px 0 0}
+  .up-note b{color:var(--parchment)}
+
   /* ------- Fin de partida ------- */
   .final-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
   .final-stats .stat{background:#171008;border:2px solid var(--wall);border-radius:12px;padding:14px;text-align:center}
@@ -255,10 +285,12 @@
         <div><b>💬 Habla</b> con el guardián que brilla: pulsa <kbd>E</kbd>, <kbd>Enter</kbd> o toca al guardián.</div>
         <div><b>✍️ Responde</b>: escribe y pulsa <kbd>Enter</kbd>, elige una opción o lanza los dados.</div>
         <div><b>❤ 3 vidas</b>: cada fallo quita una. Acertar a la primera da 100 pts (40 tras fallar). La pista resta 20 pts.</div>
+        <div><b>✨ Mejoras tipo comodín</b>: al superar cada sala eliges 1 de 3 mejoras (más puntos, escudo, café…) para construir tu combinación. Máximo 5.</div>
       </div>
 
       <p>La mazmorra tiene <strong>11 salas</strong> (una por ejercicio del temario) y la <strong>guarida del jefe final</strong>.
       Un guardián bloquea cada puerta con un muro de energía: solo se abre cuando superas la sala anterior.
+      Al superar cada sala eliges una <strong>mejora tipo comodín</strong> para tu partida. Los puntos ganados aparecen flotando sobre tu personaje.
       Si te quedas sin vidas… <em>game over</em>. Tu progreso se guarda en este navegador.</p>
 
       <div class="temario" aria-label="Temario cubierto">
@@ -292,6 +324,7 @@
         <div class="objective" id="map-objective">Objetivo: habla con el guardián de la Sala 1.</div>
         <button class="btn ghost small" id="btn-quit-map" type="button">Guardar y salir</button>
       </div>
+      <div class="upgrades-bar" id="upgrades-bar" aria-label="Mejoras de la partida" hidden></div>
       <div class="canvas-wrap">
         <canvas id="game" width="880" height="520" aria-label="Mapa de la mazmorra"></canvas>
         <div class="map-msg" id="map-msg" role="status" aria-live="polite"></div>
@@ -335,7 +368,7 @@
 
   <footer>
     Temario del zip: <b>ej1–ej10</b> + <b>simulador de dados</b> · HTML, CSS, JavaScript y Canvas 2D, sin librerías.<br>
-    Música y sonidos generados con Web Audio. Cada partida tiene 11 salas y un jefe final con retos nuevos.
+    Música (acordes, bajo, arpegio y melodía) y sonidos generados con Web Audio. Cada partida tiene 11 salas, 10 mejoras tipo comodín y un jefe final con retos nuevos.
   </footer>
 </div>
 
@@ -360,6 +393,25 @@
       <button class="btn" id="btn-answer">▶ Responder</button>
       <button class="btn secondary" id="btn-hint">💡 Pista (−20 pts)</button>
       <button class="btn ghost" id="btn-quit">Guardar y salir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MEJORAS (comodines) ============ -->
+<div class="overlay" id="upgrade-overlay" hidden>
+  <div class="panel upgrade-panel">
+    <div class="upgrade-title">
+      <div class="room-icon">✨</div>
+      <div>
+        <span class="room-tag">mejoras · tipo comodín</span>
+        <h2 id="upgrade-title" style="margin:0">¡Sala superada! Elige una mejora</h2>
+      </div>
+    </div>
+    <p class="up-note" id="upgrade-sub"></p>
+    <div class="upgrade-cards" id="upgrade-cards"></div>
+    <div class="row">
+      <button class="btn ghost" id="btn-skip-upgrade" type="button">Saltar sin mejora</button>
+      <button class="btn ghost" id="btn-quit-upgrade" type="button">Guardar y salir</button>
     </div>
   </div>
 </div>
@@ -394,11 +446,22 @@ function shuf(arr){
 let audioCtx = null, masterGain = null, musicGain = null, sfxGain = null;
 let musicOn = true;
 try { musicOn = localStorage.getItem("mazmorra-music") !== "off"; } catch(e){}
-let nextNoteTime = 0, musicIdx = 0;
+let nextBarTime = 0, musicBar = 0;
 
-const MELODY = [69,0,72,0,74,0,72,69, 67,0,69,0,72,0,0,0, 69,0,72,0,76,0,74,72, 71,0,72,0,69,0,0,0];
-const BASS   = [45,0,0,0,45,0,0,0, 41,0,0,0,41,0,0,0, 43,0,0,0,43,0,0,0, 40,0,0,0,40,0,43,0];
-const MUSIC_STEP = 0.26; // segundos por corchea
+// Música original: bucle de 4 acordes (Re menor) con pad, bajo, arpegio y melodía.
+const BEAT = 60 / 96;
+const PROG = [
+  [50, 53, 57, 60], // Re menor 7
+  [46, 50, 53, 57], // Si bemol
+  [41, 45, 48, 52], // Fa
+  [48, 52, 55, 59]  // Do
+];
+const PHRASES = [
+  [74, 77, 76, 74, 72, 74, 77, 0],
+  [81, 79, 77, 76, 74, 0, 72, 74],
+  [74, 77, 81, 79, 77, 76, 74, 0],
+  [77, 76, 74, 72, 69, 0, 72, 0]
+];
 
 function midiToFreq(m){ return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -411,14 +474,14 @@ function initAudio(){
     masterGain = audioCtx.createGain(); masterGain.gain.value = 0.9; masterGain.connect(audioCtx.destination);
     musicGain = audioCtx.createGain(); musicGain.gain.value = 0.8; musicGain.connect(masterGain);
     sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.95; sfxGain.connect(masterGain);
-    nextNoteTime = audioCtx.currentTime + 0.1;
+    nextBarTime = audioCtx.currentTime + 0.1;
   } catch(e){ audioCtx = null; }
 }
 function ensureAudio(){
   initAudio();
   if(!audioCtx) return;
   try { if(audioCtx.state === "suspended") audioCtx.resume(); } catch(e){}
-  nextNoteTime = audioCtx.currentTime + 0.1;
+  nextBarTime = audioCtx.currentTime + 0.1;
 }
 function tone(midi, when, dur, type, vol, dest){
   if(!audioCtx) return;
@@ -442,18 +505,26 @@ function sfx(kind){
   else if(kind === "dice"){ for(let i=0;i<5;i++) tone(rnd(55,70), t + i*0.05, 0.06, "square", 0.06); }
   else if(kind === "win"){ [72,76,79,84,88,84,88,91].forEach((n,i)=>tone(n, t + i*0.14, 0.3, "triangle", 0.16)); }
   else if(kind === "lose"){ [57,55,53,50,45].forEach((n,i)=>tone(n, t + i*0.16, 0.32, "sawtooth", 0.11)); }
+  else if(kind === "reward"){ [74,77,81,86].forEach((n,i)=>tone(n, t + i*0.08, 0.24, "triangle", 0.14)); }
 }
 function scheduleMusic(){
   if(!audioCtx || !musicOn || audioCtx.state !== "running") return;
-  if(nextNoteTime < audioCtx.currentTime - 1) nextNoteTime = audioCtx.currentTime + 0.05;
-  while(nextNoteTime < audioCtx.currentTime + 0.35){
-    const m = MELODY[musicIdx % MELODY.length];
-    const b = BASS[musicIdx % BASS.length];
-    if(m) tone(m, nextNoteTime, MUSIC_STEP * 0.95, "triangle", 0.055, musicGain);
-    if(b) tone(b, nextNoteTime, MUSIC_STEP * 1.8, "sine", 0.11, musicGain);
-    if(musicIdx % 4 === 0) tone(96, nextNoteTime, 0.04, "sine", 0.022, musicGain); // pequeño pulso rítmico
-    nextNoteTime += MUSIC_STEP;
-    musicIdx++;
+  if(!nextBarTime || nextBarTime < audioCtx.currentTime - 1) nextBarTime = audioCtx.currentTime + 0.08;
+  while(nextBarTime < audioCtx.currentTime + 0.6){
+    const ch = PROG[musicBar % PROG.length];
+    const t = Math.max(nextBarTime, audioCtx.currentTime + 0.02);
+    // pad: acorde sostenido del compás
+    for(const n of ch) tone(n, t, BEAT * 4 * 0.98, "sine", 0.035, musicGain);
+    // bajo: dos notas graves por compás
+    for(let b = 0; b < 4; b++) tone(ch[b % 2 ? 2 : 0] - 12, t + b * BEAT, BEAT * 0.85, "triangle", 0.095, musicGain);
+    // arpegio: corcheas con las notas del acorde
+    for(let k = 0; k < 8; k++) tone(ch[(k * 3) % 4] + 12, t + k * BEAT / 2, BEAT * 0.45, "triangle", 0.028, musicGain);
+    // melodía: frases originales de dos compases
+    const phrase = PHRASES[Math.floor(musicBar / 2) % PHRASES.length];
+    const off = (musicBar % 2) ? 4 : 0;
+    for(let k = 0; k < 4; k++){ const n = phrase[off + k]; if(n) tone(n, t + k * BEAT, BEAT * 0.9, "square", 0.02, musicGain); }
+    musicBar++;
+    nextBarTime = t + BEAT * 4;
   }
 }
 function updateMusicLabel(){
@@ -477,6 +548,21 @@ const MAX_LIVES = 3;
 const TOTAL_ROOMS = 11;                 // salas normales 0..10; jefe = índice 11
 const BOSS_INDEX = TOTAL_ROOMS;
 const ROOM_LABELS = ["abs()", "round()", "max()", "math.sqrt()", "pow()", "len()", "upper() / lower()", "strip()", "replace()", "split()", "random · dados", "jefe final"];
+const MAX_UPGRADES = 5;
+/* Mejoras tipo comodín: cambian cómo se calculan los puntos y las vidas. */
+const UPGRADES = [
+  {id:"serpiente", icon:"🐍", name:"Serpiente pitón", desc:"+30 pts por cada acierto a la primera."},
+  {id:"racha", icon:"🔥", name:"Racha ganadora", desc:"Cada 2 aciertos seguidos a la primera: +25 pts extra. Se reinicia al fallar."},
+  {id:"bombilla", icon:"💡", name:"Bombilla mágica", desc:"Las pistas ya no restan puntos."},
+  {id:"cafe", icon:"☕", name:"Café doble", desc:"+1 vida máxima (hasta 5) y recuperas 1 vida al cogerla."},
+  {id:"punteria", icon:"🎯", name:"Puntería fina", desc:"Los aciertos después de fallar dan 70 pts en vez de 40."},
+  {id:"escudo", icon:"🛡️", name:"Escudo de datos", desc:"El primer fallo de cada sala no te quita vida."},
+  {id:"dados", icon:"🎲", name:"Dados cargados", desc:"+50 pts si ganas o empatas en la mesa de dados."},
+  {id:"apuntes", icon:"📚", name:"Apuntes de clase", desc:"+15 pts por cada acierto, siempre."},
+  {id:"jefe", icon:"👑", name:"Valentía", desc:"Cada acierto del jefe final suma +25 pts extra."},
+  {id:"trofeo", icon:"🏆", name:"Trofeo de sala", desc:"+50 pts por cada sala superada sin ningún fallo."}
+];
+function owned(id){ return !!(S && Array.isArray(S.upgrades) && S.upgrades.includes(id)); }
 
 let S = null;
 let busy = false;
@@ -497,6 +583,13 @@ function loadSave(){
     if(typeof d.step !== "number" || d.step < 0 || d.step >= d.roomObj.steps.length) return null;
     if(typeof d.lives !== "number" || typeof d.points !== "number") return null;
     if(!Array.isArray(d.bossResults)) d.bossResults = [];
+    if(!Array.isArray(d.upgrades)) d.upgrades = [];
+    if(typeof d.maxLives !== "number" || d.maxLives < MAX_LIVES) d.maxLives = MAX_LIVES;
+    if(typeof d.streak !== "number") d.streak = 0;
+    if(typeof d.roomWrong !== "number") d.roomWrong = 0;
+    d.shieldUsedRoom = !!d.shieldUsedRoom;
+    if(typeof d.roomBasePoints !== "number") d.roomBasePoints = d.points || 0;
+    if(!Array.isArray(d.pendingOffers)) d.pendingOffers = null;
     d.moving = false;
     return d;
   } catch(e){ return null; }
@@ -811,6 +904,17 @@ function draw(t){
   // jugador
   drawPlayer(ctx, t);
   ctx.restore();
+  // textos flotantes de puntos (espacio de pantalla)
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.font = "bold 22px 'Trebuchet MS', sans-serif";
+  for(const p of pops){
+    const a = Math.max(0, Math.min(1, p.life / 0.45));
+    ctx.globalAlpha = a;
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.85)";
+    ctx.strokeText(p.text, p.x - cam.x, p.y - cam.y);
+    ctx.fillStyle = p.col; ctx.fillText(p.text, p.x - cam.x, p.y - cam.y);
+  }
+  ctx.globalAlpha = 1;
   // viñeta
   if(ctx.createRadialGradient){
     const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.72);
@@ -842,11 +946,20 @@ function frame(t){
   const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0;
   lastT = t;
   if(S && mapActive() && !overlayOpen()) update(dt);
+  if(S && mapActive()) updatePops(dt);
   if(S && mapActive() && !overlayOpen()) draw(t);
   try { window.requestAnimationFrame(frame); } catch(e){}
 }
 function mapActive(){ return $("screen-map").classList.contains("active"); }
-function overlayOpen(){ return !$("challenge-overlay").hidden; }
+function overlayOpen(){ return !$("challenge-overlay").hidden || !$("upgrade-overlay").hidden; }
+
+/* ---------- Textos flotantes de puntos (canvas) ---------- */
+let pops = [];
+function addPop(text, x, y, col){ pops.push({text, x, y, col: col || "#ffd43b", life: 1.5}); }
+function updatePops(dt){
+  for(const p of pops){ p.y -= 34 * dt; p.life -= dt; }
+  if(pops.length) pops = pops.filter(p => p.life > 0);
+}
 
 let msgTimer = null;
 function showMsg(text, ms){
@@ -1362,16 +1475,33 @@ function renderObjective(){
     o.innerHTML = `Objetivo: <b>Sala ${S.room + 1}/${TOTAL_ROOMS}</b> · habla con el guardián (${esc(S.roomObj.tag || "")}).`;
   }
 }
+function renderUpgradesBar(){
+  const bar = $("upgrades-bar");
+  if(!bar) return;
+  bar.innerHTML = "";
+  const list = (S && Array.isArray(S.upgrades)) ? S.upgrades : [];
+  bar.hidden = list.length === 0;
+  list.forEach(id => {
+    const u = UPGRADES.find(x => x.id === id);
+    if(!u) return;
+    const el = document.createElement("span");
+    el.className = "up-chip"; el.title = u.desc;
+    el.innerHTML = `<b>${u.icon}</b> ${esc(u.name)}`;
+    bar.appendChild(el);
+  });
+}
 function renderHUD(){
   $("hud").hidden = !S;
   updateMusicLabel();
-  if(!S){ renderMap(); renderObjective(); return; }
+  if(!S){ renderMap(); renderObjective(); renderUpgradesBar(); return; }
+  const maxL = S.maxLives || MAX_LIVES;
   $("hud-name").textContent = "👤 " + S.name;
-  $("hud-lives").textContent = "❤".repeat(Math.max(0, S.lives)) + "🤍".repeat(Math.max(0, MAX_LIVES - S.lives)) + ` ${S.lives}/${MAX_LIVES}`;
+  $("hud-lives").textContent = "❤".repeat(Math.max(0, S.lives)) + "🤍".repeat(Math.max(0, maxL - S.lives)) + ` ${S.lives}/${maxL}`;
   $("hud-points").textContent = "⭐ " + S.points + " pts";
   $("hud-room").textContent = S.room >= BOSS_INDEX ? "👹 Guarida del Guardián" : `🚪 Sala ${S.room + 1}/${TOTAL_ROOMS}`;
   renderMap();
   renderObjective();
+  renderUpgradesBar();
 }
 function show(id){
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
@@ -1514,9 +1644,20 @@ function renderStep(){
 }
 
 function stepPassed(step, title, why){
-  const pts = S.wrong > 0 ? 40 : 100;
+  const firstTry = S.wrong === 0;
+  let pts = firstTry ? 100 : (owned("punteria") ? 70 : 40);
+  const extras = [];
+  if(firstTry){
+    S.streak = (S.streak || 0) + 1;
+    if(owned("serpiente")){ pts += 30; extras.push("🐍 +30"); }
+    if(owned("racha") && S.streak % 2 === 0){ pts += 25; extras.push("🔥 +25"); }
+  } else {
+    S.streak = 0;
+  }
+  if(owned("apuntes")){ pts += 15; extras.push("📚 +15"); }
   S.points += pts;
-  setFeedback("ok", `✅ <b>${title}</b> +${pts} pts<br><span class="why">${why}</span>`);
+  const extraTxt = extras.length ? ` <span class="why">(${extras.join(" · ")})</span>` : "";
+  setFeedback("ok", `✅ <b>${title}</b> +${pts} pts${extraTxt}<br><span class="why">${why}</span>`);
   sfx("ok");
   renderHUD();
   save();
@@ -1531,7 +1672,11 @@ function stepPassed(step, title, why){
 
 function regularWrong(step){
   S.wrong++;
-  S.lives--;
+  S.roomWrong = (S.roomWrong || 0) + 1;
+  S.streak = 0;
+  const shield = owned("escudo") && !S.shieldUsedRoom;
+  if(shield) S.shieldUsedRoom = true;
+  else S.lives--;
   shake();
   sfx("bad");
   let msg = `❌ No es correcto. <span class="why">${step.why || ""}</span>`;
@@ -1540,6 +1685,7 @@ function regularWrong(step){
   } else if(S.wrong >= 2){
     msg += `<br><span class="why">Solución: <b>${esc(answerText(step))}</b>. Escríbela y pulsa «Responder».</span>`;
   }
+  if(shield) msg += `<br><span class="why">🛡️ <b>Escudo de datos:</b> este fallo no te quita vida (una vez por sala).</span>`;
   msg += ` <span class="lives-note">❤ Vidas: ${Math.max(0, S.lives)}</span>`;
   setFeedback("bad", msg);
   renderHUD();
@@ -1553,8 +1699,16 @@ function regularWrong(step){
 
 function bossCorrect(step){
   S.bossResults.push("hit");
-  S.points += 50;
-  setFeedback("ok", `✅ <b>¡Reto superado!</b> +50 pts<br><span class="why">${step.why}</span>`);
+  let pts = 50;
+  const extras = [];
+  S.streak = (S.streak || 0) + 1;
+  if(owned("serpiente")){ pts += 30; extras.push("🐍 +30"); }
+  if(owned("jefe")){ pts += 25; extras.push("👑 +25"); }
+  if(owned("racha") && S.streak % 2 === 0){ pts += 25; extras.push("🔥 +25"); }
+  if(owned("apuntes")){ pts += 15; extras.push("📚 +15"); }
+  S.points += pts;
+  const extraTxt = extras.length ? ` <span class="why">(${extras.join(" · ")})</span>` : "";
+  setFeedback("ok", `✅ <b>¡Reto superado!</b> +${pts} pts${extraTxt}<br><span class="why">${step.why}</span>`);
   sfx("ok");
   renderHUD();
   save();
@@ -1570,6 +1724,8 @@ function bossCorrect(step){
 function bossWrong(step){
   S.bossResults.push("miss");
   S.lives--;
+  S.streak = 0;
+  S.roomWrong = (S.roomWrong || 0) + 1;
   shake();
   sfx("bad");
   setFeedback("bad", `❌ Era <b>${esc(answerText(step))}</b>. <span class="why">${step.why}</span> <span class="lives-note">❤ Vidas: ${Math.max(0, S.lives)}</span>`);
@@ -1620,11 +1776,91 @@ function completeRoom(){
   S.step = 0;
   if(S.room > BOSS_INDEX){ endGame(true); return; }
   const boss = S.room === BOSS_INDEX;
+  const trophy = owned("trofeo") && !S.roomWrong;
+  if(trophy) S.points += 50;
   S.roomObj = buildRoom(S.room);
   if(boss) S.bossResults = [];
+  S.roomWrong = 0;
+  S.shieldUsedRoom = false;
   closeOverlay();
   sfx("clear");
-  showMsg(boss ? "👹 ¡Se abrió la guarida del Guardián! Entra y habla con él." : `✅ ¡Sala superada! Se abrió el camino a la Sala ${S.room + 1}.`, 4200);
+  const earned = Math.max(0, S.points - (S.roomBasePoints || 0));
+  S.roomBasePoints = S.points;
+  S.roomEarned = earned;
+  const offers = pickUpgrades(3);
+  if(offers.length === 0){
+    if(earned > 0) addPop(`+${earned} pts`, S.px, S.py - 26, "#ffd43b");
+    S.roomEarned = 0;
+    showMsg(boss ? "👹 ¡Se abrió la guarida del Guardián! Entra y habla con él." : `✅ ¡Sala superada! Se abrió el camino a la Sala ${S.room + 1}.`, 4200);
+    save();
+    return;
+  }
+  S.pendingOffers = offers.map(u => u.id);
+  renderUpgradeChoice(boss, trophy, earned);
+  save();
+}
+
+/* ---------- Mejoras tipo comodín ---------- */
+function offerSubtitle(boss, trophy, earned){
+  const parts = [];
+  if(trophy) parts.push("🏆 <b>Trofeo de sala:</b> +50 pts por superarla sin ningún fallo.");
+  if(earned > 0) parts.push(`⭐ Puntos ganados en la sala: <b>+${earned}</b>.`);
+  parts.push(boss
+    ? "La guarida del Guardián 👹 ya está abierta. Elige una mejora antes de entrar."
+    : `El camino a la <b>Sala ${S.room + 1}</b> está abierto. Elige una mejora para tu partida (${S.upgrades.length}/${MAX_UPGRADES}).`);
+  return parts.join("<br>");
+}
+function fillUpgradeCards(ids){
+  const cards = $("upgrade-cards");
+  cards.innerHTML = "";
+  (ids || []).forEach(id => {
+    const u = UPGRADES.find(x => x.id === id);
+    if(!u) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "up-card"; b.dataset.id = u.id;
+    b.innerHTML = `<span class="up-icon">${u.icon}</span><span class="up-name">${esc(u.name)}</span><span class="up-desc">${esc(u.desc)}</span>`;
+    b.addEventListener("click", () => chooseUpgrade(u.id));
+    cards.appendChild(b);
+  });
+}
+function renderUpgradeChoice(boss, trophy, earned){
+  $("challenge-overlay").hidden = true;
+  $("upgrade-overlay").hidden = false;
+  $("upgrade-sub").innerHTML = offerSubtitle(boss, trophy, earned);
+  fillUpgradeCards(S.pendingOffers || []);
+  try { $("upgrade-overlay").scrollTop = 0; } catch(e){}
+}
+function pickUpgrades(n){
+  if(!S || S.upgrades.length >= MAX_UPGRADES) return [];
+  const pool = UPGRADES.filter(u => !S.upgrades.includes(u.id) && !(u.id === "cafe" && (S.maxLives || MAX_LIVES) >= 5));
+  return shuf(pool).slice(0, n);
+}
+function chooseUpgrade(id){
+  if(!S || $("upgrade-overlay").hidden) return;
+  const u = UPGRADES.find(x => x.id === id);
+  if(u && S.upgrades.length < MAX_UPGRADES && !S.upgrades.includes(u.id)){
+    S.upgrades.push(u.id);
+    if(u.id === "cafe"){
+      S.maxLives = Math.min(5, (S.maxLives || MAX_LIVES) + 1);
+      S.lives = Math.min(S.maxLives, S.lives + 1);
+    }
+    sfx("reward");
+    addPop(`${u.icon} ${u.name}`, S.px, S.py - 52, "#ffe9a8");
+  }
+  finishUpgrade();
+}
+function skipUpgrade(){ if(!S || $("upgrade-overlay").hidden) return; finishUpgrade(); }
+function finishUpgrade(){
+  if(!S) return;
+  S.pendingOffers = null;
+  if((S.roomEarned || 0) > 0) addPop(`+${S.roomEarned} pts`, S.px, S.py - 26, "#ffd43b");
+  S.roomEarned = 0;
+  $("upgrade-overlay").hidden = true;
+  busy = false;
+  for(const k in keys) keys[k] = false;
+  const boss = S.room === BOSS_INDEX;
+  renderHUD();
+  showMsg(boss ? "👹 ¡Se abrió la guarida del Guardián! Entra y habla con él." : `✨ ¡Listo! Se abrió el camino a la Sala ${S.room + 1}.`, 4200);
   save();
 }
 
@@ -1684,16 +1920,20 @@ function resolveDice(){
     nextStep();
   }, ms);
 
+  const bonusDados = owned("dados") ? 50 : 0;
+  const extraDados = bonusDados ? ` <span class="why">(🎲 +${bonusDados})</span>` : "";
   if(jWin && cWin){
-    S.points += 60;
-    setFeedback("ok", `🤝 <b>¡EMPATE! Ambos alcanzasteis el objetivo ${objetivo}.</b> +60 pts<br><span class="why">${why}</span>`);
+    S.points += 60 + bonusDados;
+    setFeedback("ok", `🤝 <b>¡EMPATE! Ambos alcanzasteis el objetivo ${objetivo}.</b> +${60 + bonusDados} pts${extraDados}<br><span class="why">${why}</span>`);
     renderHUD(); save(); finish(2300);
   } else if(jWin){
-    S.points += 100;
-    setFeedback("ok", `✅ <b>¡GANADOR: ${esc(S.name)}!</b> +100 pts<br><span class="why">${why}</span>`);
+    S.points += 100 + bonusDados;
+    setFeedback("ok", `✅ <b>¡GANADOR: ${esc(S.name)}!</b> +${100 + bonusDados} pts${extraDados}<br><span class="why">${why}</span>`);
     renderHUD(); save(); finish(2300);
   } else if(cWin){
     S.lives--;
+    S.streak = 0;
+    S.roomWrong = (S.roomWrong || 0) + 1;
     shake();
     sfx("bad");
     setFeedback("bad", `❌ <b>La casa acertó el objetivo ${objetivo}.</b> Tu suma fue ${sJ}. ${why} <span class="lives-note">❤ Vidas: ${Math.max(0, S.lives)}</span>`);
@@ -1716,9 +1956,12 @@ function useHint(){
   const step = currentStep();
   S.hintUsed = true;
   S.hints++;
-  S.points = Math.max(0, S.points - 20);
+  const free = owned("bombilla");
+  if(!free) S.points = Math.max(0, S.points - 20);
   const box = $("hint-box");
-  box.innerHTML = `💡 <b>Pista (−20 pts):</b> ${step.hint}`;
+  box.innerHTML = free
+    ? `💡 <b>Pista (gratis con la Bombilla mágica):</b> ${step.hint}`
+    : `💡 <b>Pista (−20 pts):</b> ${step.hint}`;
   box.classList.add("show");
   $("btn-hint").disabled = true;
   sfx("hint");
@@ -1732,8 +1975,9 @@ function useHint(){
 function newGame(name){
   const r = ROOM_RECTS[0];
   return {
-    name, lives: MAX_LIVES, points: 0, room: 0, step: 0, hints: 0,
+    name, lives: MAX_LIVES, maxLives: MAX_LIVES, points: 0, room: 0, step: 0, hints: 0,
     hintUsed: false, wrong: 0, bossResults: [], roomObj: buildRoom(0),
+    upgrades: [], streak: 0, roomWrong: 0, shieldUsedRoom: false, roomBasePoints: 0, pendingOffers: null,
     px: r.x + RW / 2, py: r.y + RH / 2 + 56, dir: 1, walk: 0, moving: false
   };
 }
@@ -1741,8 +1985,10 @@ function startGame(name){
   ensureAudio();
   if(musicOn) sfx("talk");
   S = newGame(name);
+  pops = [];
   save();
   $("challenge-overlay").hidden = true;
+  $("upgrade-overlay").hidden = true;
   lastT = 0;
   show("screen-map");
   renderHUD();
@@ -1761,18 +2007,21 @@ function quitToMenu(){
   busy = false;
   for(const k in keys) keys[k] = false;
   $("challenge-overlay").hidden = true;
+  $("upgrade-overlay").hidden = true;
   renderHUD();
   $("btn-continue").hidden = !loadSave();
   show("screen-intro");
 }
 function rankFor(p){
-  return p >= 2100 ? "🏆 LEYENDA" : p >= 1600 ? "⭐ EXPERTO" : p >= 1000 ? "🗺️ AVENTURERO" : "🌱 APRENDIZ";
+  return p >= 3600 ? "🏆 LEYENDA" : p >= 2800 ? "⭐ EXPERTO" : p >= 1800 ? "🗺️ AVENTURERO" : "🌱 APRENDIZ";
 }
 function endGame(won){
   if(!S) return;
   const final = S;
   const roomsDone = won ? BOSS_INDEX + 1 : Math.min(S.room, BOSS_INDEX);
   $("challenge-overlay").hidden = true;
+  $("upgrade-overlay").hidden = true;
+  pops = [];
   busy = false;
   for(const k in keys) keys[k] = false;
   sfx(won ? "win" : "lose");
@@ -1812,17 +2061,25 @@ $("btn-continue").addEventListener("click", () => {
   busy = false;
   for(const k in keys) keys[k] = false;
   $("challenge-overlay").hidden = true;
+  $("upgrade-overlay").hidden = true;
+  pops = [];
   lastT = 0;
   show("screen-map");
   renderHUD();
+  if(S.pendingOffers && S.pendingOffers.length){
+    renderUpgradeChoice(S.room === BOSS_INDEX, false, 0);
+    return;
+  }
   const g = guardianPos(S.room);
   showMsg(Math.hypot(S.px - g.x, S.py - g.y) <= 72 ? "Pulsa E para hablar con el guardián y seguir." : (S.room >= BOSS_INDEX ? "Ve a la guarida 👹 del Guardián." : `Ve a la Sala ${S.room + 1} y habla con su guardián.`), 3800);
 });
 $("btn-restart").addEventListener("click", () => {
   S = null;
   busy = false;
+  pops = [];
   for(const k in keys) keys[k] = false;
   $("challenge-overlay").hidden = true;
+  $("upgrade-overlay").hidden = true;
   renderHUD();
   $("btn-continue").hidden = !loadSave();
   show("screen-intro");
@@ -1832,6 +2089,8 @@ $("btn-answer").addEventListener("click", submitWritten);
 $("btn-hint").addEventListener("click", useHint);
 $("btn-quit").addEventListener("click", quitToMenu);
 $("btn-quit-map").addEventListener("click", quitToMenu);
+$("btn-skip-upgrade").addEventListener("click", skipUpgrade);
+$("btn-quit-upgrade").addEventListener("click", quitToMenu);
 $("btn-action").addEventListener("click", tryInteract);
 $("btn-music").addEventListener("click", toggleMusic);
 $("answer-input").addEventListener("keydown", e => {
