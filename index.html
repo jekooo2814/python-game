@@ -15,6 +15,7 @@
     --radius:14px;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html,body{margin:0;padding:0}
   body{
     font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
@@ -41,7 +42,7 @@
   .subtitle{color:var(--parchment-dim);font-size:.95rem;margin:0}
   .hud{
     display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
-    margin:14px auto 4px;max-width:640px;
+    margin:14px auto 4px;max-width:680px;
   }
   .chip{
     background:var(--stone2);border:2px solid var(--wall);
@@ -109,13 +110,12 @@
   pre.code{
     background:#14100b;border:2px solid #000;border-left:5px solid var(--py-yellow);
     border-radius:10px;padding:14px 16px;overflow-x:auto;margin:14px 0 4px;
-    font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.92rem;line-height:1.55;color:#e8d9b0;
+    font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.9rem;line-height:1.55;color:#e8d9b0;
+    white-space:pre;
   }
-  pre.code .kw{color:#7cc4ff} pre.code .fn{color:var(--py-yellow)} pre.code .cm{color:#8a7a55;font-style:italic} pre.code .st{color:#b5e48c}
   .nums-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
   .nums-list span{background:#101c2c;border:1.5px solid var(--py-blue);color:#cfe6ff;border-radius:8px;padding:4px 10px;font-family:ui-monospace,Consolas,monospace;font-weight:700}
-  .nums-list span.max-now{background:#3d2c05;border-color:var(--torch);color:var(--torch)}
-  .dice{display:flex;gap:14px;justify-content:center;margin:14px 0}
+  .dice{display:flex;gap:14px;justify-content:center;margin:14px 0 6px}
   .die{
     width:74px;height:74px;border-radius:14px;background:var(--parchment);color:var(--ink);
     display:grid;place-items:center;font-size:2.2rem;font-weight:900;
@@ -123,17 +123,34 @@
   }
   .die.rolling{animation:roll .5s ease}
   @keyframes roll{0%{transform:rotate(0) scale(1)}30%{transform:rotate(40deg) scale(1.15)}60%{transform:rotate(-30deg) scale(.92)}100%{transform:rotate(0) scale(1)}}
-  .feedback{min-height:1.5em;margin-top:14px;font-weight:700;font-size:1.02rem;line-height:1.5}
+  .dice-note{text-align:center;color:var(--parchment-dim);margin:6px 0 0;line-height:1.6}
+  .dice-note b{color:var(--parchment)}
+  .choice-grid{display:grid;gap:10px;margin-top:14px}
+  .opt-btn{
+    font-family:inherit;font-size:1rem;font-weight:700;text-align:left;cursor:pointer;
+    padding:13px 16px;border-radius:10px;border:2px solid var(--wall);
+    background:#171008;color:var(--parchment);line-height:1.45;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .opt-btn:hover:not(:disabled){border-color:var(--torch);background:#221806}
+  .opt-btn:disabled{opacity:.5;cursor:not-allowed}
+  .opt-btn.wrong{border-color:var(--hp);background:#3b170e;color:#ffb09a;text-decoration:line-through}
+  .opt-btn:focus-visible{outline:3px solid var(--py-yellow);outline-offset:2px}
+  .feedback{min-height:1.5em;margin-top:14px;font-weight:700;font-size:1.02rem;line-height:1.55}
   .feedback.ok{color:#b5e48c}.feedback.bad{color:#ff9d76}.feedback.info{color:var(--parchment-dim)}
+  .feedback .why{display:inline-block;margin-top:4px;font-weight:500;color:var(--parchment-dim)}
+  .feedback .lives-note{display:inline-block;margin-left:6px;color:#ff9d76;white-space:nowrap}
   .hint-box{
     display:none;margin-top:12px;background:#221806;border:2px dashed var(--torch);
     border-radius:10px;padding:12px 14px;color:#ffd9a0;line-height:1.55;
   }
   .hint-box.show{display:block}
-  .boss-progress{display:flex;gap:6px;margin:6px 0 2px}
+  .boss-progress{display:flex;gap:6px;margin:10px 0 2px}
   .boss-progress i{flex:1;height:12px;border-radius:6px;background:var(--stone2);border:1.5px solid var(--wall)}
   .boss-progress i.hit{background:#5b8a2a;border-color:#8ac926}
   .boss-progress i.miss{background:#6e2413;border-color:var(--hp)}
+  .boss-note{color:var(--parchment-dim);margin:6px 0 0;font-size:.92rem}
+  .boss-note b{color:var(--parchment)}
   .final-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
   .final-stats .stat{background:#171008;border:2px solid var(--wall);border-radius:12px;padding:14px;text-align:center}
   .final-stats .stat b{display:block;font-size:1.6rem;color:var(--torch)}
@@ -152,7 +169,7 @@
   <header>
     <div class="sigil" aria-hidden="true">🐍⚔️</div>
     <h1 class="game-title">El último commit</h1>
-    <p class="subtitle">La Mazmorra de Python · un roguelike para aprender jugando</p>
+    <p class="subtitle">La Mazmorra de Python · un roguelite para aprender jugando</p>
     <div class="hud" id="hud" hidden>
       <span class="chip" id="hud-name"></span>
       <span class="chip hearts" id="hud-lives"></span>
@@ -165,13 +182,18 @@
   <!-- ============ INTRO ============ -->
   <section class="screen active" id="screen-intro">
     <div class="panel">
-      <h2>Despiertas en la mazmorra… pero esta vez no hay SQL: hay Python</h2>
-      <p>El <strong>Guardián del Último Commit</strong> ha roto el código y solo quien domine el
-      temario podrá salir. Cada sala es un ejercicio de tu temario disfrazado de enemigo.</p>
-      <p>❤ Tienes <strong>3 vidas</strong>: cada error te quita una. ⭐ Acertar suma puntos.
-      💡 Pedir una pista resta <strong>20 pts</strong>. Si te quedas sin vidas… <em>game over</em>.</p>
+      <h2>Despiertas en la mazmorra… y esta vez el lenguaje es Python</h2>
+      <p>El <strong>Guardián del Último Commit</strong> ha roto el código. Cada sala es un
+      ejercicio de tu temario convertido en reto. Responde bien, avanza y derrota al Guardián
+      para restaurar el <em>último commit</em>.</p>
+      <p>❤ Tienes <strong>3 vidas</strong>: cada error te quita una, pero puedes seguir intentándolo en el mismo reto.
+      ⭐ Acertar a la primera suma <strong>100 puntos</strong> (40 si fallas antes). 💡 Pedir una pista resta <strong>20 pts</strong>.
+      Si te quedas sin vidas… <em>game over</em> y vuelves a empezar la partida.</p>
+      <p><strong>Cómo se juega:</strong> escribe la respuesta en la caja y pulsa <kbd>Enter</kbd> o «Responder».
+      En las preguntas tipo test, pulsa la opción que creas correcta. En la mesa de dados, pulsa «Lanzar dados».
+      Tu progreso se guarda en este navegador.</p>
 
-      <div class="temario" aria-label="Temario">
+      <div class="temario" aria-label="Temario cubierto">
         <span><b>abs()</b> · diferencia de edades <i>(ej1)</i></span>
         <span><b>round()</b> · notas redondeadas <i>(ej2)</i></span>
         <span><b>max()</b> · el número más grande <i>(ej3)</i></span>
@@ -192,7 +214,6 @@
         <button class="btn" id="btn-start">🕳 Entrar en la mazmorra</button>
         <button class="btn secondary" id="btn-continue" hidden>↩ Continuar partida</button>
       </div>
-      <p style="font-size:.85rem">Consejo: pulsa <kbd>Enter</kbd> para responder. Tu progreso se guarda en este navegador.</p>
     </div>
   </section>
 
@@ -211,7 +232,7 @@
       <div id="room-extra"></div>
       <div class="hint-box" id="hint-box"></div>
       <label class="field" for="answer-input" id="answer-label">Tu respuesta</label>
-      <input type="text" id="answer-input" placeholder="Escribe tu respuesta…" autocomplete="off">
+      <input type="text" id="answer-input" placeholder="Escribe tu respuesta…" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
       <div class="row">
         <button class="btn" id="btn-answer">▶ Responder</button>
@@ -241,48 +262,540 @@
   </section>
 
   <footer>
-    Inspirado en los juegos SQL de los alumnos (vidas, puntos, salas, pistas y jefe final)<br>
-    con el temario <b>ej1–ej10</b> + <b>simulador de dados</b> · Hecho en HTML/CSS/JS, sin librerías.
+    Temario del zip: <b>ej1–ej10</b> + <b>simulador de dados</b> · Hecho en HTML/CSS/JS, sin librerías.<br>
+    Cada partida tiene 11 salas y un jefe final. Las preguntas cambian en cada partida.
   </footer>
 </div>
 
 <script>
 "use strict";
 /* ============================================================
-   EL ÚLTIMO COMMIT · La Mazmorra de Python  (versión HTML)
+   EL ÚLTIMO COMMIT · La Mazmorra de Python
+   Un roguelite educativo en un solo archivo.
    Cada sala = un ejercicio del temario, con valores aleatorios.
    ============================================================ */
 
 const $ = id => document.getElementById(id);
 const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = arr => arr[rnd(0, arr.length - 1)];
-const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
-
-/* ---------- Estado ---------- */
-const SAVE_KEY = "mazmorra-python-save-v1";
-let S = null; // {name, lives, points, room, hints, bossHits[], bossStep, bossLives...}
-
-function newGame(name){
-  return { name, lives:3, points:0, room:0, hints:0,
-           bossStep:0, bossResults:[], hintUsed:false };
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const norm = s => String(s).trim().replace(/\s+/g, " ").toLowerCase();
+function shuf(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = rnd(0, i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
+
+/* ---------- Estado y guardado ---------- */
+const SAVE_KEY = "mazmorra-python-save-v2";
+const MAX_LIVES = 3;
+const TOTAL_ROOMS = 11; // 10 ejercicios + práctica de dados; después viene el jefe (índice 11)
+let S = null;
+let busy = false;
+
 function save(){
   if(!S) return;
-  localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e) {}
 }
 function loadSave(){
-  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
-  catch(e){ return null; }
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return null;
+    const data = JSON.parse(raw);
+    if(!data || typeof data !== "object" || !data.roomObj || !Array.isArray(data.roomObj.steps)) return null;
+    return data;
+  } catch(e){ return null; }
 }
-function clearSave(){ localStorage.removeItem(SAVE_KEY); }
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e) {} }
 
-/* ---------- HUD / mapa ---------- */
-const TOTAL_ROOMS = 11;
+/* ============================================================
+   CONTENIDO: salas normales
+   Cada constructor devuelve {icon, tag, title, steps:[...]}.
+   Cada reto (step) tiene:
+     prompt (HTML), code (texto plano), hint, why,
+     kind: "text" | "choice" | "password" | "dice",
+     answer (texto), numeric (acepta 7 o 7.0), caseSensitive (respeta mayúsculas)
+   ============================================================ */
+const ROOMS = [
+
+  /* ---------- ej1 · abs() ---------- */
+  function roomAbs(){
+    const a = rnd(12, 68), b = rnd(12, 68);
+    const diff = Math.abs(a - b);
+    const x = rnd(18, 60);
+    return {
+      icon:"👵", tag:"ej1 · abs()", title:"El guardián de las edades",
+      steps:[
+        {
+          prompt:`Un guardián bloquea la puerta. El primer amigo tiene <span class="big">${a} años</span> y el segundo <span class="big">${b} años</span>.<br>¿Cuántos años se llevan? Escribe el número.`,
+          code:`# ej1: diferencia con abs()\ndiferencia = abs(${a} - ${b})`,
+          hint:`Usa <b>abs(a - b)</b>: abs() devuelve el valor absoluto, siempre positivo.`,
+          why:`abs(${a} - ${b}) = ${diff}. abs() quita el signo de la resta.`,
+          answer:String(diff), numeric:true
+        },
+        {
+          prompt:`Ahora los dos amigos tienen la misma edad: <span class="big">${x} y ${x}</span>. El programa calcula <b>abs(${x} - ${x})</b> y comprueba <b>if diferencia == 0</b>.<br>¿Qué muestra?`,
+          code:`diferencia = abs(${x} - ${x})\nif diferencia == 0:\n    print("Tienen la misma edad")\nelse:\n    print(f"Se llevan {diferencia} años")`,
+          hint:`${x} - ${x} = 0. abs(0) = 0. Se cumple la condición <b>diferencia == 0</b>.`,
+          why:`diferencia vale 0, así que entra en el <b>if</b> y muestra «Tienen la misma edad».`,
+          kind:"choice",
+          options:shuf(["Tienen la misma edad","Se llevan 0 años","Se llevan más de 10 años"]),
+          answer:"Tienen la misma edad"
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej2 · round() ---------- */
+  function roomRound(){
+    const ent = rnd(2, 8);
+    const dec = pick([1, 2, 3, 4, 6, 7, 8, 9]); // sin .5 para evitar la ambigüedad del redondeo al par
+    const n = ent + dec / 10;
+    const nTxt = n.toFixed(1);
+    const r = dec >= 6 ? ent + 1 : ent;
+    const m = pick([2.2, 3.4, 4.7, 5.1, 6.3, 7.8]);
+    const mEnt = Math.floor(m), mDec = Math.round((m - mEnt) * 10);
+    const rm = mDec >= 6 ? mEnt + 1 : mEnt;
+    const msgM = `Nota redondeada: ${rm} - ${rm >= 5 ? "Aprobado" : "Suspenso"}`;
+    const wrongA = `Nota redondeada: ${rm} - ${rm >= 5 ? "Suspenso" : "Aprobado"}`;
+    const alt = rm + (rm >= 5 ? -1 : 1);
+    const wrongB = `Nota redondeada: ${alt} - ${alt >= 5 ? "Aprobado" : "Suspenso"}`;
+    return {
+      icon:"⚖️", tag:"ej2 · round()", title:"El tribunal de las notas",
+      steps:[
+        {
+          prompt:`El tribunal solo acepta notas enteras. La nota del examen es <span class="big">${nTxt}</span>.<br>¿Cuál es la nota redondeada con <b>round(${nTxt})</b>?`,
+          code:`# ej2: redondear con round()\nnota_redondeada = round(${nTxt})`,
+          hint:`<b>round(4.3)</b> = 4 y <b>round(4.6)</b> = 5: se elige el entero más cercano.`,
+          why:`round(${nTxt}) = ${r}, porque el decimal ${nTxt.split(".")[1]} está ${dec >= 6 ? "más cerca de " + (ent + 1) : "más cerca de " + ent}.`,
+          answer:String(r), numeric:true
+        },
+        {
+          prompt:`El tribunal recibe la nota <span class="big">${m.toFixed(1)}</span> y ejecuta este código.<br>¿Qué muestra por pantalla?`,
+          code:`nota = float(input("Nota: "))   # el usuario escribe ${m.toFixed(1)}\nnota_redondeada = round(nota)\nif nota_redondeada >= 5:\n    print(f"Nota redondeada: {nota_redondeada} - Aprobado")\nelse:\n    print(f"Nota redondeada: {nota_redondeada} - Suspenso")`,
+          hint:`Primero redondea: round(${m.toFixed(1)}) = ${rm}. Después comprueba si ${rm} es mayor o igual que 5.`,
+          why:`round(${m.toFixed(1)}) = ${rm}. Como ${rm} ${rm >= 5 ? "es mayor o igual que 5 → Aprobado" : "es menor que 5 → Suspenso"}.`,
+          kind:"choice",
+          options:shuf([msgM, wrongA, wrongB]),
+          answer:msgM
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej3 · max() ---------- */
+  function roomMax(){
+    const nums = Array.from({length: rnd(3, 5)}, () => rnd(1, 40));
+    const mx = Math.max(...nums);
+    return {
+      icon:"🗿", tag:"ej3 · max()", title:"La cámara del máximo",
+      steps:[
+        {
+          prompt:`El programa pide números en un bucle until que el usuario escribe <b>0</b>. Estos son los números que escribió, uno a uno:<br>
+            <span class="nums-list">${nums.map(n => `<span>${n}</span>`).join("")}</span>
+            y después <b>0</b> para salir.<br>¿Qué número muestra el programa en la última línea?`,
+          code:`numero_maximo = 0\nwhile True:\n    num = int(input("Introduce un número (0 para salir): "))\n    if num == 0:\n        break\n    numero_maximo = max(numero_maximo, num)\n    print(f"Número máximo actual: {numero_maximo}")\nprint(f"\\nEl número mayor de todos es: {numero_maximo}")`,
+          hint:`En cada vuelta se guarda <b>max(numero_maximo, num)</b>, es decir, el mayor entre el máximo actual y el número nuevo.`,
+          why:`Al comparar todos los números, el mayor es ${mx}. El 0 solo sirve para salir con break.`,
+          answer:String(mx), numeric:true
+        },
+        {
+          prompt:`Dentro del bucle while aparece esta instrucción:<br><b>if num == 0: break</b><br>¿Qué hace <b>break</b> cuando el usuario escribe 0?`,
+          code:`while True:\n    num = int(input("Introduce un número (0 para salir): "))\n    if num == 0:\n        break\n    numero_maximo = max(numero_maximo, num)`,
+          hint:`En el ej3 original, el 0 no se compara con el máximo: sirve para terminar el bucle.`,
+          why:`break sale del bucle while. Después se ejecuta la línea que muestra «El número mayor de todos es: …».`,
+          kind:"choice",
+          options:shuf(["Sale del bucle while","Reinicia el programa desde el principio","Borra el número máximo guardado"]),
+          answer:"Sale del bucle while"
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej4 · math.sqrt() + try/except ---------- */
+  function roomSqrt(){
+    const r = rnd(3, 15);
+    const n = r * r;
+    return {
+      icon:"🕳️", tag:"ej4 · math.sqrt()", title:"El abismo de la raíz",
+      steps:[
+        {
+          prompt:`El abismo pide un número dentro de un bucle while hasta que sea válido. El viajero escribe <b>-9</b>.<br>¿Qué muestra el programa?`,
+          code:`import math\nwhile True:\n    try:\n        num = float(input("Introduce un número positivo: "))\n        if num < 0:\n            print("Error, no se puede calcular la raíz de un negativo")\n        else:\n            raiz = math.sqrt(num)\n            print(f"La raíz cuadrada de {num} es {raiz}")\n            break\n    except ValueError:\n        print("Error: Debe ser un número válido")`,
+          hint:`-9 es un número válido (float(-9) funciona), pero es negativo. El programa comprueba <b>if num < 0</b> antes de usar math.sqrt().`,
+          why:`float("-9") funciona, así que no hay ValueError. Como -9 < 0, entra en el if y muestra «Error, no se puede calcular la raíz de un negativo». Luego vuelve a pedir el número.`,
+          kind:"choice",
+          options:shuf([
+            "Error, no se puede calcular la raíz de un negativo",
+            "La raíz cuadrada de -9.0 es -3.0",
+            "Error: Debe ser un número válido"
+          ]),
+          answer:"Error, no se puede calcular la raíz de un negativo"
+        },
+        {
+          prompt:`Después de equivocarse con -9, el viajero escribe <span class="big">${n}</span>.<br>¿Cuánto vale <b>math.sqrt(${n})</b>?`,
+          code:`import math\nraiz = math.sqrt(${n})\nprint(f"La raíz cuadrada de ${n}.0 es {raiz}")`,
+          hint:`Piensa qué número multiplicado por sí mismo da ${n}. Ejemplo: math.sqrt(81) = 9.0.`,
+          why:`math.sqrt(${n}) = ${r}.0, porque ${r} × ${r} = ${n}. En Python se muestra como ${r}.0 y el bucle termina con break.`,
+          answer:String(r), numeric:true
+        },
+        {
+          prompt:`El usuario escribe una palabra en vez de un número. ¿Qué entrada hace que el programa muestre <b>«Error: Debe ser un número válido»</b>?`,
+          code:`try:\n    num = float(input("Introduce un número positivo: "))\n    ...\nexcept ValueError:\n    print("Error: Debe ser un número válido")`,
+          hint:`El bloque <b>except ValueError</b> se activa cuando <b>float()</b> no puede convertir lo escrito en número.`,
+          why:`float("abc") falla con ValueError. El except lo captura y muestra «Error: Debe ser un número válido». En cambio float("-4") y float("0") sí son números.`,
+          kind:"choice",
+          options:shuf(["abc","-4","0"]),
+          answer:"abc"
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej5 · pow() ---------- */
+  function roomPow(){
+    const b = rnd(2, 9), e = rnd(2, 4);
+    const res = Math.pow(b, e);
+    const grande = res > 100;
+    const msg = grande ? `Resultado: ${res} - Es un número grande` : `Resultado: ${res}`;
+    const wrong = grande ? `Resultado: ${res}` : `Resultado: ${res} - Es un número grande`;
+    const wrong2 = `Resultado: ${res + 1}`;
+    return {
+      icon:"🔥", tag:"ej5 · pow()", title:"La forja de potencias",
+      steps:[
+        {
+          prompt:`El herrero necesita una potencia exacta para abrir la forja.<br>Calcula <span class="big">pow(${b}, ${e})</span>.`,
+          code:`# ej5: potencias con pow()\nresultado = pow(${b}, ${e})`,
+          hint:`<b>pow(base, exponente)</b> multiplica la base por sí misma «exponente» veces. Ejemplo: pow(2, 5) = 32.`,
+          why:`pow(${b}, ${e}) = ${b} ${"× " + b + " ".repeat(0)}${Array(e).fill(b).join(" × ")} = ${res}.`,
+          answer:String(res), numeric:true
+        },
+        {
+          prompt:`El resultado de <b>pow(${b}, ${e})</b> es ${res}. ¿Qué muestra el programa?`,
+          code:`resultado = pow(${b}, ${e})\nif resultado > 100:\n    print(f"Resultado: {resultado} - Es un número grande")\nelse:\n    print(f"Resultado: {resultado}")`,
+          hint:`${res} ${grande ? "es mayor que 100" : "no es mayor que 100"} → ${grande ? "se muestra el aviso de número grande" : "solo se muestra el resultado"}.`,
+          why:`${res} ${grande ? "es mayor que 100, así que entra en el if y añade «- Es un número grande»" : "es menor o igual que 100, así que entra en el else y muestra solo el resultado"}.`,
+          kind:"choice",
+          options:shuf([msg, wrong, wrong2]),
+          answer:msg
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej6 · len() ---------- */
+  function roomLen(){
+    const w = pick(["python", "variable", "mazmorra", "codigo", "bucles"]);
+    return {
+      icon:"🪞", tag:"ej6 · len()", title:"La contraseña del espejo",
+      steps:[
+        {
+          prompt:`El espejo solo se abre ante una contraseña de <span class="big">8 o más caracteres</span>.<br>El programa pide la contraseña en un bucle while hasta que sea válida. Escribe una contraseña que el espejo acepte.`,
+          code:`while True:\n    contrasena = input("Crea una contraseña (mínimo 8 caracteres): ")\n    if len(contrasena) >= 8:\n        print("Contraseña válida")\n        break\n    else:\n        print("Contraseña demasiado corta, inténtalo de nuevo")`,
+          hint:`<b>len(contrasena)</b> cuenta los caracteres. Escribe 8 caracteres o más, por ejemplo «murcielago».`,
+          why:`len() cuenta los caracteres. Con 8 o más se cumple len(contrasena) >= 8 y el programa muestra «Contraseña válida».`,
+          kind:"password",
+          answer:""
+        },
+        {
+          prompt:`Si la contraseña escrita es <b>«${w}»</b>, ¿cuánto vale <b>len("${w}")</b>?`,
+          code:`contrasena = "${w}"\nlongitud = len(contrasena)`,
+          hint:`Cuenta las letras una a una, sin contar comillas.`,
+          why:`"${w}" tiene ${w.length} caracteres.${w.length >= 8 ? " Por tanto sería una contraseña válida." : " Por tanto sería demasiado corta."}`,
+          answer:String(w.length), numeric:true
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej7 · upper() / lower() ---------- */
+  function roomCase(){
+    const w = pick(["teclado", "mar", "python", "sal", "castillo", "fuego", "ventana", "luz"]);
+    const grita = w.length > 5;
+    const res = grita ? w.toUpperCase() : w.toLowerCase();
+    return {
+      icon:"📣", tag:"ej7 · upper() / lower()", title:"Gritar o susurrar",
+      steps:[
+        {
+          prompt:`Si la palabra tiene <b>más de 5 letras</b>, el programa la muestra en mayúsculas con <b>.upper()</b>; si tiene 5 o menos, en minúsculas con <b>.lower()</b>.<br>Palabra: <span class="big">«${w}»</span> (${w.length} letras). ¿Qué muestra el programa?`,
+          code:`palabra = "${w}"\nif len(palabra) > 5:\n    print(palabra.upper())\nelse:\n    print(palabra.lower())`,
+          hint:`len("${w}") = ${w.length}. ${grita ? "Es mayor que 5: usa .upper() (MAYÚSCULAS)." : "No es mayor que 5: usa .lower() (minúsculas)."}`,
+          why:`len("${w}") = ${w.length}${grita ? " > 5 → palabra.upper()" : " ≤ 5 → palabra.lower()"} → «${res}».`,
+          answer:res, caseSensitive:true
+        },
+        {
+          prompt:`¿Qué método de cadena convierte <b>"hola"</b> en <b>"HOLA"</b>?`,
+          code:`"hola".upper()   # → "HOLA"\n"hola".lower()   # → "hola"`,
+          hint:`«Upper» viene de «uppercase» (mayúsculas).`,
+          why:`<b>.upper()</b> devuelve la cadena en mayúsculas. <b>.lower()</b> la devuelve en minúsculas.`,
+          kind:"choice",
+          options:shuf([".upper()", ".lower()", ".len()"]),
+          answer:".upper()"
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej8 · strip() + lower() ---------- */
+  function roomStrip(){
+    const name = pick(["Ana", "Luis", "María", "Pedro", "Lucía"]);
+    return {
+      icon:"🧹", tag:"ej8 · strip()", title:"El limpiador de nombres",
+      steps:[
+        {
+          prompt:`La puerta pide nombres, pero el tuyo llega con espacios de más:<br><span class="big">«   ${esc(name)}   »</span><br>¿Cómo queda el nombre después de aplicar <b>nombre.strip()</b>?`,
+          code:`nombre = "   ${name}   "\nnombre_limpio = nombre.strip()\nprint(nombre_limpio)`,
+          hint:`<b>strip()</b> quita los espacios del principio y del final, pero no cambia las mayúsculas.`,
+          why:`strip() quita los espacios sobrantes de los extremos y deja «${name}».`,
+          answer:name, caseSensitive:true
+        },
+        {
+          prompt:`El usuario escribe <b>«  ANA  »</b>. El programa limpia el nombre y lo compara así:<br><b>if nombre_limpio.lower() == "ana"</b><br>¿Qué muestra?`,
+          code:`nombre = "  ANA  "\nnombre_limpio = nombre.strip()\nif nombre_limpio.lower() == "ana":\n    print("¡Hola Ana, qué alegría verte!")\nelse:\n    print(f"Bienvenido/a {nombre_limpio}")`,
+          hint:`strip() deja "ANA". Después .lower() lo convierte en "ana", que sí es igual a "ana".`,
+          why:`strip() deja "ANA" y .lower() lo convierte en "ana". La comparación es verdadera y muestra «¡Hola Ana, qué alegría verte!».`,
+          kind:"choice",
+          options:shuf(["¡Hola Ana, qué alegría verte!", "Bienvenido/a ANA", "Bienvenido/a ana"]),
+          answer:"¡Hola Ana, qué alegría verte!"
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej9 · replace() ---------- */
+  function roomReplace(){
+    const frase = pick([
+      "No seas tonto, abre la puerta",
+      "Ese tonto del pasillo otra vez",
+      "El tonto guardián vigila todo"
+    ]);
+    const cens = frase.replace(/tonto/g, "****");
+    return {
+      icon:"🤫", tag:"ej9 · replace()", title:"El censor del pasillo",
+      steps:[
+        {
+          prompt:`Una palabra prohibida bloquea el pasillo. El programa cambia <b>"tonto"</b> por <b>"****"</b> con <b>.replace()</b>.<br>¿Qué muestra con la frase «${esc(frase)}»?`,
+          code:`frase = "${frase}"\nfrase_censurada = frase.replace("tonto", "****")\nprint(frase_censurada)`,
+          hint:`Sustituye solo la palabra tonto por ****. Las mayúsculas y el resto de la frase no cambian.`,
+          why:`replace("tonto", "****") cambia tonto por **** y deja el resto igual: «${cens}».`,
+          answer:cens, caseSensitive:true
+        },
+        {
+          prompt:`El bucle del censor termina cuando el usuario escribe «salir». Si el usuario escribe <b>SALIR</b> en mayúsculas, el código comprueba <b>if frase.lower() == "salir": break</b>.<br>¿Qué ocurre?`,
+          code:`while True:\n    frase = input("Escribe una frase (o 'salir' para terminar): ")\n    if frase.lower() == "salir":\n        break\n    ...`,
+          hint:`.lower() convierte "SALIR" en "salir" antes de comparar.`,
+          why:`"SALIR".lower() es "salir". La condición se cumple, se ejecuta break y el bucle while termina.`,
+          kind:"choice",
+          options:shuf(["Se ejecuta break y el bucle termina", "Se censura la palabra SALIR", "Muestra la frase SALIR y sigue pidiendo frases"]),
+          answer:"Se ejecuta break y el bucle termina"
+        }
+      ]
+    };
+  },
+
+  /* ---------- ej10 · split() + len() ---------- */
+  function roomSplit(){
+    const frase = pick([
+      "el dragón duerme bajo la montaña",
+      "hola",
+      "la puerta se abre con una contraseña secreta",
+      "corre",
+      "uno dos tres cuatro cinco seis",
+      "python es divertido"
+    ]);
+    const n = frase.trim().split(/\s+/).length;
+    const f2 = pick(["dos palabras", "hoy hace mucho frío en la montaña", "uno dos tres cuatro cinco"]);
+    const n2 = f2.trim().split(/\s+/).length;
+    const msg2 = `La frase tiene ${n2} palabras - ${n2 > 4 ? "Frase larga" : "Frase corta"}`;
+    const bad2 = `La frase tiene ${n2} palabras - ${n2 > 4 ? "Frase corta" : "Frase larga"}`;
+    return {
+      icon:"📜", tag:"ej10 · split()", title:"El contador de palabras",
+      steps:[
+        {
+          prompt:`El programa separa la frase con <b>frase.split()</b> y cuenta las palabras con <b>len()</b>.<br>Frase: <span class="big">«${esc(frase)}»</span><br>¿Cuántas palabras tiene?`,
+          code:`frase = "${frase}"\npalabras = frase.split()\nnum_palabras = len(palabras)\nprint(num_palabras)`,
+          hint:`<b>frase.split()</b> corta por los espacios. Después <b>len()</b> cuenta los trozos.`,
+          why:`split() separa la frase en ${n} palabras y len() devuelve ${n}.`,
+          answer:String(n), numeric:true
+        },
+        {
+          prompt:`Con la frase <b>«${esc(f2)}»</b> (${n2} palabras), el programa ejecuta este código. ¿Qué muestra?`,
+          code:`palabras = frase.split()\nnum_palabras = len(palabras)\nif num_palabras > 4:\n    print(f"La frase tiene {num_palabras} palabras - Frase larga")\nelse:\n    print(f"La frase tiene {num_palabras} palabras - Frase corta")`,
+          hint:`num_palabras = ${n2}. La condición es <b>mayor que 4</b>: ${n2} ${n2 > 4 ? "sí es mayor que 4 → Frase larga" : "no es mayor que 4 → Frase corta"}.`,
+          why:`${n2} palabras ${n2 > 4 ? "es más de 4 → «Frase larga»" : "es 4 o menos → «Frase corta»"}.`,
+          kind:"choice",
+          options:shuf([msg2, bad2, `La frase tiene ${n2} palabras`]),
+          answer:msg2
+        }
+      ]
+    };
+  },
+
+  /* ---------- Práctica · Simulador de Juego de Dados ---------- */
+  function roomDice(){
+    // Reto final de la sala: ¿qué resultado muestra una partida?
+    const obj = rnd(2, 6); // el objetivo es un dado (1–6); 2–6 se puede alcanzar con dos dados
+    const modo = pick(["j1", "j2", "empate", "nadie"]);
+    function dosDadosQueNoSean(objetivo){
+      let a, b; do { a = rnd(1, 6); b = rnd(1, 6); } while(a + b === objetivo);
+      return [a, b];
+    }
+    let a1, b1, a2, b2;
+    if(modo === "j1"){ a1 = rnd(1, obj - 1); b1 = obj - a1; [a2, b2] = dosDadosQueNoSean(obj); }
+    else if(modo === "j2"){ [a1, b1] = dosDadosQueNoSean(obj); a2 = rnd(1, obj - 1); b2 = obj - a2; }
+    else if(modo === "empate"){ a1 = rnd(1, obj - 1); b1 = obj - a1; a2 = rnd(1, obj - 1); b2 = obj - a2; }
+    else { [a1, b1] = dosDadosQueNoSean(obj); [a2, b2] = dosDadosQueNoSean(obj); }
+    const s1 = a1 + b1, s2 = a2 + b2;
+    let msg;
+    if(modo === "empate") msg = `¡EMPATE! Ambos jugadores alcanzaron el objetivo ${obj}`;
+    else if(modo === "j1") msg = "¡GANADOR: Jugador 1!";
+    else if(modo === "j2") msg = "¡GANADOR: Jugador 2!";
+    else msg = "Ningún jugador alcanzó el objetivo";
+    return {
+      icon:"🎲", tag:"práctica · random", title:"La mesa de dados",
+      steps:[
+        {
+          prompt:`Tú contra la casa, con las reglas del <b>simulador de dados</b>: el <b>objetivo</b> es el resultado de lanzar un dado (del 1 al 6). Cada jugador lanza <b>dos dados</b> y gana quien consiga una suma <b>igual al objetivo</b>. Puede ganar uno, ganar los dos (empate) o no ganar nadie.<br>¡Lanza tus dados y juega la partida!`,
+          code:`objetivo = random.randint(1, 6)\ndado1 = random.randint(1, 6)\ndado2 = random.randint(1, 6)\nsuma = dado1 + dado2\ngano = suma == objetivo`,
+          hint:`Cada dado va del 1 al 6. Tu suma es dado1 + dado2, y la de la casa también. Compara cada suma con el objetivo.`,
+          why:`Gana quien obtiene suma == objetivo. random.randint(1, 6) genera cada dado al azar.`,
+          kind:"dice", answer:""
+        },
+        {
+          prompt:`Partida de prueba. Objetivo de la ronda: <span class="big">${obj}</span>.<br>
+            Jugador 1 lanza los dados: <b>${a1} + ${b1} = ${s1}</b>.<br>
+            Jugador 2 lanza los dados: <b>${a2} + ${b2} = ${s2}</b>.<br>¿Qué resultado muestra el programa?`,
+          code:`objetivo = ${obj}\nsuma_j1 = ${a1} + ${b1}   # ${s1}\nsuma_j2 = ${a2} + ${b2}   # ${s2}\n# gana quien tenga suma == objetivo`,
+          hint:`Compara cada suma con el objetivo ${obj}. ${s1 === obj ? "Jugador 1 acierta" : "Jugador 1 no acierta"}; ${s2 === obj ? "Jugador 2 acierta" : "Jugador 2 no acierta"}.`,
+          why:`Jugador 1: ${s1} ${s1 === obj ? "=" : "≠"} ${obj}. Jugador 2: ${s2} ${s2 === obj ? "=" : "≠"} ${obj}. Resultado: «${msg}».`,
+          kind:"choice",
+          options:shuf([
+            "¡GANADOR: Jugador 1!",
+            "¡GANADOR: Jugador 2!",
+            `¡EMPATE! Ambos jugadores alcanzaron el objetivo ${obj}`,
+            "Ningún jugador alcanzó el objetivo"
+          ]),
+          answer:msg
+        }
+      ]
+    };
+  }
+];
+
+/* ---------- Jefe final: 6 retos encadenados que mezclan todo el temario ---------- */
+const BOSS_BUILDERS = [
+  () => { // abs()
+    const a = rnd(15, 60), b = rnd(15, 60);
+    return {
+      prompt:`<b>Reto de abs()</b> — ¿Cuánto vale <b>abs(${a} - ${b})</b>?`,
+      code:`diferencia = abs(${a} - ${b})`,
+      hint:`abs() quita el signo del resultado.`,
+      why:`abs(${a} - ${b}) = ${Math.abs(a - b)}.`,
+      answer:String(Math.abs(a - b)), numeric:true
+    };
+  },
+  () => { // round()
+    const ent = rnd(2, 8), dec = pick([1, 2, 3, 4, 6, 7, 8, 9]);
+    const n = ent + dec / 10, r = dec >= 6 ? ent + 1 : ent;
+    return {
+      prompt:`<b>Reto de round()</b> — ¿Cuánto vale <b>round(${n.toFixed(1)})</b>?`,
+      code:`nota_redondeada = round(${n.toFixed(1)})`,
+      hint:`round() acerca al entero más cercano: si el decimal es 6 o más, sube.`,
+      why:`round(${n.toFixed(1)}) = ${r}.`,
+      answer:String(r), numeric:true
+    };
+  },
+  () => { // pow()
+    const b = rnd(2, 6), e = rnd(2, 3), res = Math.pow(b, e);
+    return {
+      prompt:`<b>Reto de pow()</b> — ¿Cuánto vale <b>pow(${b}, ${e})</b>?`,
+      code:`resultado = pow(${b}, ${e})`,
+      hint:`pow(base, exponente) multiplica la base por sí misma «exponente» veces. Ejemplo: pow(3, 2) = 9.`,
+      why:`pow(${b}, ${e}) = ${res}.`,
+      answer:String(res), numeric:true
+    };
+  },
+  () => { // split() + len()
+    const f = pick(["la mazmorra de python es genial", "salir ya", "uno dos tres cuatro", "el guardián abre la puerta secreta"]);
+    const n = f.trim().split(/\s+/).length;
+    return {
+      prompt:`<b>Reto de split()</b> — ¿Cuántas palabras tiene <b>len(frase.split())</b> con «${esc(f)}»?`,
+      code:`palabras = frase.split()\nlen(palabras)`,
+      hint:`split() corta la frase por los espacios; len() cuenta los trozos.`,
+      why:`La frase tiene ${n} palabras.`,
+      answer:String(n), numeric:true
+    };
+  },
+  () => { // upper() / lower()
+    const w = pick(["biblioteca", "eco", "variable", "mar", "teclado", "luz"]);
+    const grita = w.length > 5;
+    const res = grita ? w.toUpperCase() : w.toLowerCase();
+    return {
+      prompt:`<b>Reto de upper() / lower()</b> — Palabra «${w}» (${w.length} letras). Con la regla del ej7 (más de 5 letras → mayúsculas; si no → minúsculas), ¿qué muestra el programa?`,
+      code:`if len(palabra) > 5:\n    print(palabra.upper())\nelse:\n    print(palabra.lower())`,
+      hint:`len("${w}") = ${w.length}. ${grita ? "Es mayor que 5: usa .upper()." : "No es mayor que 5: usa .lower()."}`,
+      why:`len("${w}") = ${w.length}; ${grita ? "más de 5 letras → palabra.upper()" : "5 o menos letras → palabra.lower()"} → «${res}».`,
+      answer:res, caseSensitive:true
+    };
+  },
+  () => { // strip(), len() o replace()
+    const kind = pick(["strip", "len", "replace"]);
+    if(kind === "strip"){
+      const nm = pick(["Ana", "Luis", "Lucía", "Pedro"]);
+      return {
+        prompt:`<b>Reto de strip()</b> — ¿Cómo queda <b>«   ${nm}   ».strip()</b>?`,
+        code:`nombre_limpio = nombre.strip()`,
+        hint:`strip() quita los espacios del principio y del final.`,
+        why:`strip() quita los espacios sobrantes y deja «${nm}».`,
+        answer:nm, caseSensitive:true
+      };
+    }
+    if(kind === "len"){
+      const w = pick(["contrasena", "python", "mazmorra", "sol", "variable"]);
+      return {
+        prompt:`<b>Reto de len()</b> — ¿Cuánto vale <b>len("${w}")</b>?`,
+        code:`if len(contrasena) >= 8:\n    print("Contraseña válida")`,
+        hint:`len() cuenta los caracteres, uno a uno.`,
+        why:`"${w}" tiene ${w.length} caracteres.`,
+        answer:String(w.length), numeric:true
+      };
+    }
+    const f = pick(["No seas tonto, abre la puerta", "El tonto guardián vigila todo", "Ese tonto del pasillo otra vez"]);
+    const cens = f.replace(/tonto/g, "****");
+    return {
+      prompt:`<b>Reto de replace()</b> — Censura la palabra «tonto» por «****» en: «${esc(f)}».`,
+      code:`frase.replace("tonto", "****")`,
+      hint:`Sustituye solo la palabra tonto; el resto queda igual.`,
+      why:`«${f}» → «${cens}».`,
+      answer:cens, caseSensitive:true
+    };
+  }
+];
+
+function buildBoss(){
+  return {
+    icon:"👹", isBoss:true, tag:"jefe final · 6 retos", title:"El Guardián del Último Commit",
+    steps: BOSS_BUILDERS.map(fn => fn())
+  };
+}
+
+function buildRoom(i){
+  if(i === TOTAL_ROOMS) return buildBoss();
+  return ROOMS[i]();
+}
+
+/* ============================================================
+   HUD, MAPA Y PANTALLAS
+   ============================================================ */
 function renderMap(){
-  const m = $("map"); m.innerHTML = "";
-  for(let i=0;i<TOTAL_ROOMS;i++){
+  const m = $("map");
+  m.innerHTML = "";
+  for(let i = 0; i < TOTAL_ROOMS; i++){
     const sp = document.createElement("span");
-    sp.textContent = i+1;
+    sp.textContent = i + 1;
     if(S){
       if(i < S.room) sp.className = "done";
       else if(i === S.room) sp.className = "now";
@@ -290,7 +803,8 @@ function renderMap(){
     m.appendChild(sp);
   }
   const boss = document.createElement("span");
-  boss.textContent = "👹"; boss.className = "boss";
+  boss.textContent = "👹";
+  boss.className = "boss";
   if(S && S.room >= TOTAL_ROOMS) boss.classList.add("now");
   m.appendChild(boss);
 }
@@ -298,430 +812,406 @@ function renderHUD(){
   $("hud").hidden = !S;
   if(!S){ renderMap(); return; }
   $("hud-name").textContent = "👤 " + S.name;
-  $("hud-lives").textContent = "❤".repeat(Math.max(0,S.lives)) + "🤍".repeat(Math.max(0,3-S.lives)) + ` ${S.lives}/3`;
+  $("hud-lives").textContent = "❤".repeat(Math.max(0, S.lives)) + "🤍".repeat(Math.max(0, MAX_LIVES - S.lives)) + ` ${S.lives}/${MAX_LIVES}`;
   $("hud-points").textContent = "⭐ " + S.points + " pts";
-  $("hud-room").textContent = S.room >= TOTAL_ROOMS ? "🚪 Jefe final 👹" : `🚪 Sala ${S.room+1}/${TOTAL_ROOMS} + 👹`;
+  $("hud-room").textContent = S.room >= TOTAL_ROOMS ? "🚪 Jefe final 👹" : `🚪 Sala ${S.room + 1}/${TOTAL_ROOMS} + 👹`;
   renderMap();
 }
-
-/* ---------- Pantallas ---------- */
 function show(id){
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   $(id).classList.add("active");
-  window.scrollTo({top:0, behavior:"smooth"});
+  try { window.scrollTo({top: 0, behavior: "smooth"}); } catch(e) {}
+}
+function shake(){
+  const p = $("room-panel");
+  p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake");
+}
+function setFeedback(kind, html){
+  const fb = $("feedback");
+  fb.className = "feedback" + (kind ? " " + kind : "");
+  fb.innerHTML = html || "";
 }
 
 /* ============================================================
-   SALAS — cada generador devuelve:
-   { tag, title, icon, prompt(html), code, hint, answer, type?, extra?(), check?(valor) }
-   answer: valor esperado (string normalizado) o check personalizado.
+   LÓGICA DE RETOS
    ============================================================ */
-const ROOMS = [
-  { /* ej1 · abs() */
-    tag:"ej1 · abs()", icon:"👵", title:"El guardián de las edades",
-    setup(){
-      const a = rnd(10,70), b = rnd(10,70);
-      this.prompt = `Un guardián bloquea la puerta. La primera viajera tiene <span class="big">${a} años</span>
-        y el segundo viajero <span class="big">${b} años</span>.<br>¿Cuántos años se llevan? (sin usar el signo)`;
-      this.code = `<span class="cm"># ej1: diferencia con abs()</span>\ndiferencia = <span class="fn">abs</span>(${a} - ${b})`;
-      this.hint = `Usa <b>abs(a - b)</b>: abs() devuelve el valor absoluto, siempre positivo.`;
-      this.answer = String(Math.abs(a-b));
-    }
-  },
-  { /* ej2 · round() */
-    tag:"ej2 · round()", icon:"⚖️", title:"El tribunal de las notas",
-    setup(){
-      const n = Math.round((2 + Math.random()*7.4)*10)/10;
-      this.prompt = `El tribunal solo acepta notas enteras. La nota del examen es
-        <span class="big">${n.toFixed(1)}</span>.<br>¿Cuál es la nota redondeada?`;
-      this.code = `<span class="cm"># ej2: redondear con round()</span>\nnota_redondeada = <span class="fn">round</span>(${n.toFixed(1)})`;
-      this.hint = `<b>round(4.6)</b> == 5: redondea al entero más cercano (el .5 sube). Y recuerda: ≥5 aprueba.`;
-      this.answer = String(Math.round(n));
-    }
-  },
-  { /* ej3 · max() */
-    tag:"ej3 · max()", icon:"🗿", title:"La cámara del máximo",
-    setup(){
-      const k = rnd(3,5), nums = Array.from({length:k}, () => rnd(1,50));
-      const mx = Math.max(...nums);
-      this.prompt = `Estos números han cruzado la cámara, uno a uno:<br>
-        <span class="nums-list">${nums.map(n=>`<span>${n}</span>`).join("")}</span>
-        ¿Cuál fue el <span class="big">número mayor</span> de todos?`;
-      this.code = `<span class="cm"># ej3: seguir el máximo con max()</span>\nmaximo = <span class="fn">max</span>(maximo, num)`;
-      this.hint = `Compara cada número con el máximo actual guardado: <b>max(maximo, num)</b>.`;
-      this.answer = String(mx);
-    }
-  },
-  { /* ej4 · math.sqrt() */
-    tag:"ej4 · math.sqrt()", icon:"🕳️", title:"El abismo de la raíz",
-    setup(){
-      const r = rnd(3,15), n = r*r;
-      this.prompt = `La raíz cuadrada de un negativo no existe (por eso el temario protege con
-        <b>try/except</b>).<br>¿Cuál es la raíz cuadrada de <span class="big">${n}</span>?`;
-      this.code = `<span class="cm"># ej4: raíz segura</span>\n<span class="kw">import</span> math\nraiz = math.<span class="fn">sqrt</span>(${n})`;
-      this.hint = `Piensa qué número multiplicado por sí mismo da ${n}. Ej.: math.sqrt(81) == 9.0`;
-      this.answer = String(r);
-    }
-  },
-  { /* ej5 · pow() */
-    tag:"ej5 · pow()", icon:"🔥", title:"La forja de potencias",
-    setup(){
-      const b = rnd(2,9), e = rnd(2,4), res = Math.pow(b,e);
-      this.prompt = `El herrero necesita una potencia exacta para abrir la forja.<br>
-        Calcula <span class="big">pow(${b}, ${e})</span>${res>100 ? " — ¡será un número grande! 🔥" : ""}`;
-      this.code = `<span class="cm"># ej5: potencias con pow()</span>\nresultado = <span class="fn">pow</span>(${b}, ${e})`;
-      this.hint = `<b>pow(base, exponente)</b> multiplica la base por sí misma «exponente» veces: pow(2, 5) == 32.`;
-      this.answer = String(res);
-    }
-  },
-  { /* ej6 · len() */
-    tag:"ej6 · len()", icon:"🪞", title:"La contraseña del espejo",
-    setup(){
-      const words = ["dragón","murciélago","estrella","sol","luna","castillo","eco"];
-      const w = pick(words);
-      this.prompt = `El espejo solo se abre ante una contraseña de <span class="big">8 o más caracteres</span>.<br>
-        Susurra la palabra <b>«${w}»</b> repetida hasta alcanzar los 8 caracteres (la respuesta debe tener 8+ letras).`;
-      this.code = `<span class="cm"># ej6: longitud mínima con len()</span>\n<span class="kw">if</span> <span class="fn">len</span>(contrasena) >= 8:`;
-      this.hint = `<b>len('contraseña')</b> cuenta los caracteres. Repite «${w}» hasta llegar, ¡y cuenta!`;
-      this.answer = w + w; // check personalizado abajo (basta longitud >= 8)
-      this.check = v => v.trim().length >= 8;
-      this.type = "password-len";
-    }
-  },
-  { /* ej7 · upper/lower */
-    tag:"ej7 · upper() / lower()", icon:"📣", title:"Gritar o susurrar",
-    setup(){
-      const w = pick(["dragón","eco","murciélago","sol","tormenta","luz","avalancha"]);
-      const gritar = w.length > 5;
-      this.prompt = `Si la palabra es <b>larga (&gt;5)</b>, ¡grita! Si es corta, susurra.<br>
-        Palabra: <span class="big">«${w}»</span> (${w.length} letras)`;
-      this.code = `<span class="cm"># ej7: gritar o susurrar</span>\n<span class="kw">if</span> <span class="fn">len</span>(palabra) > 5: palabra.<span class="fn">upper</span>()\n<span class="kw">else</span>: palabra.<span class="fn">lower</span>()`;
-      this.hint = `<b>palabra.upper()</b> grita todo en MAYÚSCULAS; <b>palabra.lower()</b> susurra en minúsculas. Fíjate en la longitud.`;
-      this.answer = gritar ? w.toUpperCase() : w.toLowerCase();
-    }
-  },
-  { /* ej8 · strip() */
-    tag:"ej8 · strip()", icon:"🧹", title:"El limpiador de nombres",
-    setup(){
-      const name = pick(["Ana","Luis","María","Pedro"]);
-      const dirty = "   " + name + "   ";
-      this.prompt = `La puerta compara nombres, pero el tuyo llega con espacios de más:
-        <span class="big">«${esc(dirty)}»</span><br>Escribe el nombre limpio.`;
-      this.code = `<span class="cm"># ej8: limpiar con strip()</span>\nlimpio = nombre.<span class="fn">strip</span>()`;
-      this.hint = `<b>'  Ana  '.strip()</b> == 'Ana': quita los espacios de los extremos.`;
-      this.answer = name;
-    }
-  },
-  { /* ej9 · replace() */
-    tag:"ej9 · replace()", icon:"🤬", title:"El censor del pasillo",
-    setup(){
-      const frase = pick(["Ese tonto del pasillo otra vez","No seas tonto, abre la puerta","El tonto guardián vigila todo"]);
-      this.prompt = `Una palabra prohibida bloquea el pasillo. Censúrala con <b>****</b>:<br>
-        <span class="big">«${esc(frase)}»</span>`;
-      this.code = `<span class="cm"># ej9: censurar con replace()</span>\nfrase.<span class="fn">replace</span>(<span class="st">"tonto"</span>, <span class="st">"****"</span>)`;
-      this.hint = `Sustituye <b>tonto</b> por <b>****</b> en toda la frase: frase.replace("tonto", "****").`;
-      this.answer = frase.replace(/tonto/g, "****");
-    }
-  },
-  { /* ej10 · split() */
-    tag:"ej10 · split() + len()", icon:"📜", title:"El contador de palabras",
-    setup(){
-      const frase = pick(["el dragón duerme bajo la montaña","hola",
-        "la puerta se abre con una contraseña secreta","corre","uno dos tres cuatro cinco seis"]);
-      const n = frase.split(" ").length;
-      this.prompt = `El pergamino mostrará si la frase es larga o corta:<br>
-        <span class="big">«${esc(frase)}»</span><br>¿Cuántas palabras tiene?`;
-      this.code = `<span class="cm"># ej10: contar con split()</span>\npalabras = frase.<span class="fn">split</span>()\n<span class="fn">len</span>(palabras)`;
-      this.hint = `<b>frase.split()</b> corta por los espacios; luego <b>len()</b> cuenta los trozos. (${n} &gt; 4 → "larga")`;
-      this.answer = String(n);
-    }
-  },
-  { /* Práctica · dados */
-    tag:"práctica · random", icon:"🎲", title:"La mesa de dados",
-    setup(){
-      this.prompt = `Tú contra la casa. Hay un <b>objetivo</b> oculto: lanza tus dos dados y acierta
-        la suma objetivo para ganar la mesa. Si nadie acierta, la mesa te perdona (con menos puntos).`;
-      this.code = `<span class="cm"># práctica: simulador de dados</span>\ndado = random.<span class="fn">randint</span>(1, 6)\nsuma = dado1 + dado2`;
-      this.hint = `Cada dado sale entre 1 y 6. Tu suma es dado1 + dado2; el objetivo también está entre 2 y 12.`;
-      this.type = "dice";
-    }
+function isBossRoom(){ return !!(S && S.roomObj && S.roomObj.isBoss); }
+function currentStep(){ return S.roomObj.steps[S.step]; }
+
+function isCorrect(step, val){
+  if(step.kind === "password") return val.trim().length >= 8;
+  const raw = val.trim().replace(/\s+/g, " ");
+  const target = String(step.answer).trim().replace(/\s+/g, " ");
+  if(step.numeric){
+    const vn = Number(raw.replace(",", "."));
+    const an = Number(target);
+    return raw !== "" && Number.isFinite(vn) && vn === an;
   }
-];
-
-/* ---------- Jefe final: 6 retos encadenados ---------- */
-function bossChallenge(step){
-  switch(step){
-    case 0:{ const a=rnd(15,60), b=rnd(15,60);
-      return {prompt:`<b>Reto 1/6 · abs()</b> — abs(${a} − ${b}) =`, answer:String(Math.abs(a-b))}; }
-    case 1:{ const n=Math.round((3+Math.random()*6.4)*10)/10;
-      return {prompt:`<b>Reto 2/6 · round()</b> — round(${n.toFixed(1)}) =`, answer:String(Math.round(n))}; }
-    case 2:{ const b=rnd(2,6), e=rnd(2,3);
-      return {prompt:`<b>Reto 3/6 · pow()</b> — pow(${b}, ${e}) =`, answer:String(Math.pow(b,e))}; }
-    case 3:{ const f=pick(["la mazmorra de python es genial","salir ya"]);
-      return {prompt:`<b>Reto 4/6 · split()</b> — «${esc(f)}» ¿cuántas palabras?`, answer:String(f.split(" ").length)}; }
-    case 4:{ const w=pick(["biblioteca","eco"]);
-      return {prompt:`<b>Reto 5/6 · upper()/lower()</b> — «${w}» (${w.length} letras: ${w.length>5 ? "grita" : "susurra"})… escríbelo como toca:`, answer:(w.length>5? w.toUpperCase(): w.toLowerCase())}; }
-    default:{ const nm=pick(["Ana","Luis"]);
-      return {prompt:`<b>Reto 6/6 · strip()</b> — nombre sucio «   ${nm}   »… escríbelo limpio:`, answer:nm}; }
-  }
+  return step.caseSensitive ? raw === target : raw.toLowerCase() === target.toLowerCase();
+}
+function answerText(step){
+  if(step.kind === "password") return "una contraseña de 8 caracteres o más";
+  return String(step.answer);
 }
 
-/* ---------- Render de sala ---------- */
-let current = null; // sala o reto actual
-
-function renderRoom(){
-  S.hintUsed = false;
-  $("hint-box").classList.remove("show"); $("hint-box").innerHTML = "";
-  $("feedback").textContent = ""; $("feedback").className = "feedback";
-  $("room-extra").innerHTML = "";
-  const input = $("answer-input");
-  input.value = "";
-
-  if(S.room < TOTAL_ROOMS){
-    const room = ROOMS[S.room];
-    room.setup();
-    current = room;
-    $("room-icon").textContent = room.icon;
-    $("room-tag").textContent = room.tag;
-    $("room-title").textContent = `Sala ${S.room+1} · ${room.title}`;
-    $("room-body").innerHTML = `<p class="prompt">${room.prompt}</p>`;
-    $("room-code").innerHTML = room.code;
-    $("room-code").hidden = false;
-    $("answer-label").textContent = room.type === "dice" ? "Lanza los dados para jugar" : "Tu respuesta";
-    input.placeholder = room.type === "dice" ? "(sin respuesta escrita: pulsa «Lanzar dados»)" : "Escribe tu respuesta…";
-    input.disabled = room.type === "dice";
-    $("btn-answer").textContent = room.type === "dice" ? "🎲 Lanzar dados" : "▶ Responder";
-    if(room.type === "dice") renderDiceArea(false);
-  } else {
-    renderBossStep();
-  }
-  renderHUD();
-  input.focus({preventScroll:true});
-}
-
-function renderDiceArea(rolled, data){
-  const extra = $("room-extra");
-  if(!rolled){
-    extra.innerHTML = `<div class="dice">
-      <div class="die" id="die1">🎲</div><div class="die" id="die2">🎲</div></div>
-      <p class="prompt" style="text-align:center;color:var(--parchment-dim)">Objetivo oculto entre 2 y 12… ¡a lanzar!</p>`;
-    return;
-  }
-  extra.innerHTML = `<div class="dice">
-      <div class="die rolling" id="die1">${data.d1}</div><div class="die rolling" id="die2">${data.d2}</div></div>
-    <p class="prompt" style="text-align:center">🎯 Objetivo: <span class="big">${data.objetivo}</span> ·
-      Tú: <b>${data.d1}+${data.d2}=${data.sumJ}</b> · Casa: <b>${data.c1}+${data.c2}=${data.sumC}</b></p>`;
-}
-
-function renderBossStep(){
-  const step = S.bossStep;
-  const ch = bossChallenge(step);
-  current = { prompt: ch.prompt, answer: ch.answer, type:"boss",
-    code:`<span class="cm"># jefe final: todo el temario mezclado</span>\n<span class="cm"># reten de ${step+1}/6 · necesitas 5/6 para ganar</span>`,
-    hint:`Respira y piensa en el ejercicio original (ej1–ej10). Este reto vale la vida del Guardián.` };
-  $("room-icon").textContent = "👹";
-  $("room-tag").textContent = `jefe final · reto ${step+1}/6`;
-  $("room-title").textContent = "El Guardián del Último Commit";
-  const bars = S.bossResults.map(r=>`<i class="${r}"></i>`).join("") + Array.from({length:6-S.bossResults.length},()=>"<i></i>").join("");
-  $("room-body").innerHTML = `<p class="prompt">${ch.prompt}</p><div class="boss-progress">${bars}</div>
-    <p style="color:var(--parchment-dim);margin:4px 0 0">Acierta al menos <b>5 de 6</b> para derribar al Guardián.</p>`;
-  $("room-code").innerHTML = current.code;
-  $("room-code").hidden = false;
-  $("answer-label").textContent = "Tu respuesta";
-  $("answer-input").placeholder = "Escribe tu respuesta…";
-  $("answer-input").disabled = false;
-  $("btn-answer").textContent = "▶ Responder";
-}
-
-/* ---------- Lógica de respuestas ---------- */
-function normalize(v){ return v.trim().toLowerCase(); }
-
-function loseLife(msg){
-  S.lives--;
-  const fb = $("feedback");
-  fb.className = "feedback bad";
-  fb.innerHTML = `❌ ${msg} &nbsp;❤ Vidas: ${S.lives}`;
-  $("room-panel").classList.remove("shake"); void $("room-panel").offsetWidth;
-  $("room-panel").classList.add("shake");
-  renderHUD(); save();
-  if(S.lives <= 0){ setTimeout(()=>endGame(false), 900); return true; }
-  return false;
-}
-function winPoints(n, msg){
-  S.points += n;
-  const fb = $("feedback");
-  fb.className = "feedback ok";
-  fb.innerHTML = `✅ ${msg} <b>+${n} pts</b> · ⭐ ${S.points} pts`;
-  renderHUD(); save();
-}
-
-function nextRoom(){
-  S.room++;
-  save();
-  setTimeout(()=>{ if(S){ busy=false; $("btn-answer").disabled=false; renderRoom(); } }, 1100);
-}
-
-function resolveDice(){
-  const objetivo = rnd(2,12);
-  const d1=rnd(1,6), d2=rnd(1,6), c1=rnd(1,6), c2=rnd(1,6);
-  renderDiceArea(true, {objetivo,d1,d2,c1,c2,sumJ:d1+d2,sumC:c1+c2});
-  const jWin = (d1+d2)===objetivo, cWin = (c1+c2)===objetivo;
-  if(jWin && cWin){ winPoints(50,"¡EMPATE! Ambos alcanzasteis el objetivo."); }
-  else if(jWin){ winPoints(100,"¡GANADOR: tú! 🎲"); }
-  else if(cWin){ if(!loseLife("La casa acertó el objetivo.")){ setTimeout(nextRoom,1300); } return; }
-  else { winPoints(25,"Nadie alcanzó el objetivo. La mesa te perdona."); }
-  setTimeout(nextRoom,1300);
-  return;
-}
-
-let busy = false;
-function submitAnswer(){
-  if(!S || !current || busy) return;
-  busy = true;
+function lockControls(){
   $("btn-answer").disabled = true;
-  const unlock = () => { busy = false; $("btn-answer").disabled = false; };
-  const input = $("answer-input");
+  $("btn-hint").disabled = true;
+  $("answer-input").disabled = true;
+  document.querySelectorAll(".opt-btn").forEach(b => { b.disabled = true; });
+}
 
-  if(current.type === "dice"){ resolveDice(); return; }
+function renderStep(){
+  if(!S) return;
+  busy = false;
+  const room = S.roomObj;
+  const step = currentStep();
+  const boss = !!room.isBoss;
+  S.hintUsed = false;
+  S.wrong = 0;
+  $("hint-box").classList.remove("show");
+  $("hint-box").innerHTML = "";
+  setFeedback("", "");
+  $("room-extra").innerHTML = "";
+  $("room-icon").textContent = room.icon;
+  $("room-tag").textContent = boss ? `jefe final · reto ${S.step + 1}/6` : `${room.tag} · reto ${S.step + 1}/${room.steps.length}`;
+  $("room-title").textContent = boss ? "El Guardián del Último Commit" : `Sala ${S.room + 1} · ${room.title}`;
 
-  const val = input.value;
-  let ok;
-  if(current.type === "boss"){
-    ok = normalize(val) === normalize(current.answer);
-    S.bossResults.push(ok ? "hit" : "miss");
-    if(ok){
-      S.bossStep++;
-      winPoints(50, `Reto ${S.bossResults.length}/6 superado.`);
-      if(S.bossStep >= 6){
-        if(S.bossResults.filter(r=>r==="hit").length >= 5){ setTimeout(()=>endGame(true),1100); }
-        else { setTimeout(bossRetry,1100); }
-      } else { setTimeout(()=>{ unlock(); renderBossStep(); },1100); }
-    } else {
-      S.bossStep++;
-      const dead = loseLife(`Era «${esc(current.answer)}». El Guardián sonríe…`);
-      if(!dead){
-        if(S.bossStep >= 6){
-          if(S.bossResults.filter(r=>r==="hit").length >= 5){ setTimeout(()=>endGame(true),1100); }
-          else { setTimeout(()=>{ unlock(); bossRetry(); },1100); }
-        } else { setTimeout(()=>{ unlock(); renderBossStep(); },1100); }
-      }
-    }
-    save(); return;
+  let body = `<p class="prompt">${step.prompt}</p>`;
+  if(boss){
+    const bars = Array.from({length: 6}, (_, i) => {
+      const r = S.bossResults[i] || "";
+      return `<i class="${r}"></i>`;
+    }).join("");
+    body += `<div class="boss-progress">${bars}</div>
+      <p class="boss-note">Acierta al menos <b>5 de 6</b> retos para derrotar al Guardián. Cada acierto suma 50 pts; cada fallo cuesta una vida.</p>`;
   }
+  $("room-body").innerHTML = body;
+  $("room-code").textContent = step.code || "";
+  $("room-code").hidden = !step.code;
 
-  if(current.check){ ok = current.check(val); }
-  else { ok = normalize(val) === normalize(current.answer); }
+  const input = $("answer-input");
+  const label = $("answer-label");
+  const btnAnswer = $("btn-answer");
+  input.value = "";
+  input.disabled = false;
+  input.hidden = false;
+  label.hidden = false;
+  label.textContent = "Tu respuesta";
+  input.placeholder = "Escribe tu respuesta…";
+  btnAnswer.hidden = false;
+  btnAnswer.disabled = false;
+  btnAnswer.textContent = "▶ Responder";
 
-  if(ok){
-    const pts = current.type==="password-len" ? 100 : 100;
-    winPoints(pts, "¡Correcto!");
-    setTimeout(nextRoom, 1000);
-  } else {
-    const expected = current.check ? "la contraseña debe tener 8+ caracteres (ej6)" : current.answer;
-    if(current.type === "password-len"){
-      const fb = $("feedback"); fb.className="feedback bad";
-      fb.innerHTML = `⚠ Demasiado corta (${val.trim().length}/8). El espejo te deja reintentar, sin perder vida.`;
-      unlock();
-      return;
-    }
-    const dead = loseLife(`Incorrecto. La solución era: <b>${esc(String(expected))}</b>`);
-    if(!dead) setTimeout(nextRoom, 1300);
+  if(step.kind === "choice"){
+    label.hidden = true;
+    input.hidden = true;
+    btnAnswer.hidden = true;
+    const grid = document.createElement("div");
+    grid.className = "choice-grid";
+    step.options.forEach(opt => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt-btn";
+      b.textContent = opt;
+      b.addEventListener("click", () => {
+        if(busy || !S) return;
+        answerStep(opt, b);
+      });
+      grid.appendChild(b);
+    });
+    $("room-extra").appendChild(grid);
+  } else if(step.kind === "dice"){
+    label.hidden = true;
+    input.hidden = true;
+    btnAnswer.hidden = false;
+    btnAnswer.textContent = "🎲 Lanzar dados";
+    $("room-extra").innerHTML = `<div class="dice"><div class="die">🎲</div><div class="die">🎲</div></div>
+      <p class="dice-note">Pulsa «Lanzar dados». El objetivo es como lanzar un dado: del 1 al 6.</p>`;
+  } else if(step.kind === "password"){
+    label.textContent = "Escribe una contraseña (mínimo 8 caracteres)";
+    input.placeholder = "Escribe la contraseña…";
+  }
+  $("btn-hint").disabled = false;
+  renderHUD();
+  save();
+  if(step.kind !== "choice" && step.kind !== "dice"){
+    try { input.focus({preventScroll: true}); } catch(e) {}
   }
 }
 
+function stepPassed(step, title, why){
+  const pts = S.wrong > 0 ? 40 : 100;
+  S.points += pts;
+  setFeedback("ok", `✅ <b>${title}</b> +${pts} pts<br><span class="why">${why}</span>`);
+  renderHUD();
+  save();
+  busy = true;
+  lockControls();
+  setTimeout(() => {
+    if(!S) return;
+    busy = false;
+    nextStep();
+  }, 1900);
+}
+
+function regularWrong(step){
+  S.wrong++;
+  S.lives--;
+  shake();
+  let msg = `❌ No es correcto. <span class="why">${step.why || ""}</span>`;
+  if(step.kind === "choice"){
+    if(S.wrong >= 2) msg += `<br><span class="why">Vuelve a leer el código y elige otra opción.</span>`;
+  } else if(S.wrong >= 2){
+    msg += `<br><span class="why">Solución: <b>${esc(answerText(step))}</b>. Escríbela y pulsa «Responder».</span>`;
+  }
+  msg += ` <span class="lives-note">❤ Vidas: ${Math.max(0, S.lives)}</span>`;
+  setFeedback("bad", msg);
+  renderHUD();
+  save();
+  if(S.lives <= 0){
+    busy = true;
+    lockControls();
+    setTimeout(() => { if(S) endGame(false); }, 1500);
+  }
+}
+
+function bossCorrect(step){
+  S.bossResults.push("hit");
+  S.points += 50;
+  setFeedback("ok", `✅ <b>¡Reto superado!</b> +50 pts<br><span class="why">${step.why}</span>`);
+  renderHUD();
+  save();
+  busy = true;
+  lockControls();
+  setTimeout(() => {
+    if(!S) return;
+    busy = false;
+    bossAdvance();
+  }, 1900);
+}
+
+function bossWrong(step){
+  S.bossResults.push("miss");
+  S.lives--;
+  shake();
+  setFeedback("bad", `❌ Era <b>${esc(answerText(step))}</b>. <span class="why">${step.why}</span> <span class="lives-note">❤ Vidas: ${Math.max(0, S.lives)}</span>`);
+  renderHUD();
+  save();
+  busy = true;
+  lockControls();
+  setTimeout(() => {
+    if(!S) return;
+    busy = false;
+    if(S.lives <= 0){ endGame(false); return; }
+    bossAdvance();
+  }, 2300);
+}
+
+function bossAdvance(){
+  if(S.bossResults.length >= 6){
+    const hits = S.bossResults.filter(r => r === "hit").length;
+    if(hits >= 5) endGame(true);
+    else bossRetry();
+  } else {
+    S.step++;
+    renderStep();
+  }
+}
 function bossRetry(){
   if(!S) return;
-  S.bossStep = 0; S.bossResults = [];
-  renderBossStep();
-  const fb = $("feedback"); fb.className="feedback info";
-  fb.textContent = "El Guardián se recompone… ¡otra vez! (sus retos cambian en cada intento)";
-  save();
+  S.roomObj = buildBoss();
+  S.step = 0;
+  S.bossResults = [];
+  S.wrong = 0;
+  renderStep();
+  setFeedback("info", "El Guardián se recompone… ¡otra vez! Sus retos cambian en cada intento.");
+}
+
+function nextStep(){
+  if(!S) return;
+  S.step++;
+  if(S.step >= S.roomObj.steps.length){
+    S.room++;
+    S.step = 0;
+    if(S.room > TOTAL_ROOMS){ endGame(true); return; }
+    S.roomObj = buildRoom(S.room);
+    if(S.room === TOTAL_ROOMS) S.bossResults = [];
+  }
+  renderStep();
+}
+
+/* ---------- Entrada de respuestas ---------- */
+function answerStep(val, btnEl){
+  if(!S || busy) return;
+  const room = S.roomObj;
+  const step = currentStep();
+  const boss = !!room.isBoss;
+
+  if(step.kind === "password"){
+    const len = val.trim().length;
+    if(len < 8){
+      setFeedback("bad", `⚠ <b>Contraseña demasiado corta, inténtalo de nuevo.</b> Tiene ${len} caracteres y necesita 8 o más. El bucle while se repite, así que no pierdes vida.`);
+      return;
+    }
+    stepPassed(step, "Contraseña válida. ¡El espejo se abre!", step.why);
+    return;
+  }
+
+  if(isCorrect(step, val)){
+    if(boss) bossCorrect(step);
+    else stepPassed(step, "¡Correcto!", step.why);
+  } else {
+    if(btnEl) btnEl.classList.add("wrong");
+    if(boss) bossWrong(step);
+    else regularWrong(step);
+  }
+}
+
+function submitWritten(){
+  if(!S || busy) return;
+  const step = currentStep();
+  if(step.kind === "dice"){ resolveDice(); return; }
+  if(step.kind === "choice") return;
+  answerStep($("answer-input").value, null);
+}
+
+/* ---------- Dados ---------- */
+function resolveDice(){
+  if(!S || busy) return;
+  const step = currentStep();
+  busy = true;
+  $("btn-answer").disabled = true;
+  const objetivo = rnd(1, 6);
+  const d1 = rnd(1, 6), d2 = rnd(1, 6), c1 = rnd(1, 6), c2 = rnd(1, 6);
+  const sJ = d1 + d2, sC = c1 + c2;
+  $("room-extra").innerHTML = `<div class="dice">
+      <div class="die rolling">${d1}</div><div class="die rolling">${d2}</div></div>
+    <p class="dice-note">🎯 Objetivo: <b>${objetivo}</b> · ${esc(S.name)}: <b>${d1}+${d2}=${sJ}</b> · Casa: <b>${c1}+${c2}=${sC}</b></p>`;
+  const jWin = sJ === objetivo, cWin = sC === objetivo;
+  const why = `Gana quien obtiene suma == objetivo (${objetivo}). Tu suma es ${sJ} y la de la casa es ${sC}.`;
+  const finish = ms => setTimeout(() => {
+    if(!S) return;
+    busy = false;
+    nextStep();
+  }, ms);
+
+  if(jWin && cWin){
+    S.points += 60;
+    setFeedback("ok", `🤝 <b>¡EMPATE! Ambos alcanzasteis el objetivo ${objetivo}.</b> +60 pts<br><span class="why">${why}</span>`);
+    renderHUD(); save(); finish(2300);
+  } else if(jWin){
+    S.points += 100;
+    setFeedback("ok", `✅ <b>¡GANADOR: ${esc(S.name)}!</b> +100 pts<br><span class="why">${why}</span>`);
+    renderHUD(); save(); finish(2300);
+  } else if(cWin){
+    S.lives--;
+    shake();
+    setFeedback("bad", `❌ <b>La casa acertó el objetivo ${objetivo}.</b> Tu suma fue ${sJ}. ${why} <span class="lives-note">❤ Vidas: ${Math.max(0, S.lives)}</span>`);
+    renderHUD(); save();
+    if(S.lives <= 0){
+      setTimeout(() => { if(S) endGame(false); }, 1600);
+      return;
+    }
+    finish(2400);
+  } else {
+    S.points += 25;
+    setFeedback("ok", `🎲 <b>Ningún jugador alcanzó el objetivo ${objetivo}.</b> La mesa te perdona. +25 pts<br><span class="why">${why}</span>`);
+    renderHUD(); save(); finish(2300);
+  }
+  void step;
 }
 
 /* ---------- Pista ---------- */
-$("btn-hint").addEventListener("click", () => {
-  if(!S || !current || S.hintUsed) return;
-  S.hintUsed = true; S.hints++;
+function useHint(){
+  if(!S || busy || S.hintUsed) return;
+  const step = currentStep();
+  S.hintUsed = true;
+  S.hints++;
   S.points = Math.max(0, S.points - 20);
   const box = $("hint-box");
-  box.innerHTML = `💡 <b>Pista (−20 pts):</b> ${current.hint}`;
+  box.innerHTML = `💡 <b>Pista (−20 pts):</b> ${step.hint}`;
   box.classList.add("show");
   $("btn-hint").disabled = true;
-  renderHUD(); save();
-});
-
-/* ---------- Fin de partida ---------- */
-function rankFor(p){ return p>=1100 ? "🏆 LEYENDA" : p>=900 ? "⭐ EXPERTO" : p>=600 ? "🗺️ AVENTURERO" : "🌱 APRENDIZ"; }
-function endGame(won){
-  const roomsDone = won ? TOTAL_ROOMS+1 : Math.min(S.room, TOTAL_ROOMS);
-  $("end-icon").textContent = won ? "🏆" : "💀";
-  $("end-title").textContent = won ? "¡Has escapado!" : "GAME OVER";
-  $("end-text").innerHTML = won
-    ? `<strong>${esc(S.name)}</strong> ha derrotado al Guardián y restaurado el último commit. 🐍`
-    : `<strong>${esc(S.name)}</strong> se quedó sin vidas. Consejo: vuelve a los ejercicios ej1–ej10 y reinténtalo. Un commit fallido no es el final… si haces <em>git revert</em> 😉`;
-  $("end-rank").textContent = won ? "Rango: " + rankFor(S.points) : "";
-  $("stat-points").textContent = S.points;
-  $("stat-lives").textContent = Math.max(0,S.lives);
-  $("stat-hints").textContent = S.hints;
-  $("stat-rooms").textContent = roomsDone;
-  clearSave();
-  const finished = S; S = null;
   renderHUD();
-  show("screen-end");
-  $("btn-restart").focus({preventScroll:true});
-  // restauramos nombre para el próximo inicio
-  $("name-input").value = finished ? finished.name : "";
+  save();
 }
 
-/* ---------- Inicio / eventos ---------- */
+/* ============================================================
+   PARTIDA: inicio, fin y eventos
+   ============================================================ */
+function newGame(name){
+  return {
+    name, lives: MAX_LIVES, points: 0, room: 0, step: 0, hints: 0,
+    hintUsed: false, wrong: 0, bossResults: [], roomObj: buildRoom(0)
+  };
+}
 function startGame(name){
   S = newGame(name);
   save();
-  $("screen-intro").classList.remove("active");
   show("screen-room");
-  $("btn-hint").disabled = false;
-  // re-habilitar botón pista en cada sala (renderRoom lo controla vía hintUsed)
-  renderRoom();
-  const obs = new MutationObserver(()=>{ $("btn-hint").disabled = S ? S.hintUsed : true; });
-  obs.observe($("hint-box"), {attributes:true, attributeFilter:["class"]});
+  renderStep();
 }
-// al entrar en cada sala, el botón de pista debe estar activo
-const _renderRoom = renderRoom;
-renderRoom = function(){ _renderRoom(); if(S) $("btn-hint").disabled = S.hintUsed; };
+function rankFor(p){
+  return p >= 2100 ? "🏆 LEYENDA" : p >= 1600 ? "⭐ EXPERTO" : p >= 1000 ? "🗺️ AVENTURERO" : "🌱 APRENDIZ";
+}
+function endGame(won){
+  if(!S) return;
+  const final = S;
+  const roomsDone = won ? TOTAL_ROOMS + 1 : Math.min(S.room, TOTAL_ROOMS);
+  $("end-icon").textContent = won ? "🏆" : "💀";
+  $("end-title").textContent = won ? "¡Has escapado!" : "GAME OVER";
+  $("end-text").innerHTML = won
+    ? `<strong>${esc(final.name)}</strong> ha derrotado al Guardián y ha restaurado el último commit. 🐍`
+    : `<strong>${esc(final.name)}</strong> se quedó sin vidas. Repasa las salas y vuelve a intentarlo: un commit fallido no es el final… si haces <em>git revert</em> 😉`;
+  $("end-rank").textContent = won ? "Rango: " + rankFor(final.points) : "";
+  $("stat-points").textContent = final.points;
+  $("stat-lives").textContent = Math.max(0, final.lives);
+  $("stat-hints").textContent = final.hints;
+  $("stat-rooms").textContent = roomsDone;
+  clearSave();
+  S = null;
+  busy = false;
+  renderHUD();
+  show("screen-end");
+  $("name-input").value = final.name || "";
+  try { $("btn-restart").focus({preventScroll: true}); } catch(e) {}
+}
 
 $("btn-start").addEventListener("click", () => {
-  let name = $("name-input").value.trim(); // ej8: strip()
-  if(name.length < 1) name = "Aventurero";   // ej6: len()
-  if(name.toLowerCase() === "ana"){          // ej8: saludo especial
-    const fb = document.createElement("p");
-    fb.innerHTML = "💬 ¡Hola Ana, qué alegría verte!";
-    fb.style.color = "#b5e48c"; fb.style.fontWeight = "700";
-    $("name-input").after(fb);
-    setTimeout(()=>fb.remove(), 2500);
-  }
+  let name = $("name-input").value.trim();
+  if(name.length < 1) name = "Aventurero";
   startGame(name);
 });
 $("btn-continue").addEventListener("click", () => {
   const saved = loadSave();
   if(!saved) return;
   S = saved;
+  busy = false;
   show("screen-room");
-  renderRoom();
+  renderStep();
 });
 $("btn-restart").addEventListener("click", () => {
-  S = null; renderHUD();
+  S = null;
+  busy = false;
+  renderHUD();
   $("btn-continue").hidden = !loadSave();
   show("screen-intro");
-  $("name-input").focus();
+  try { $("name-input").focus({preventScroll: true}); } catch(e) {}
 });
-$("btn-answer").addEventListener("click", submitAnswer);
+$("btn-answer").addEventListener("click", submitWritten);
+$("btn-hint").addEventListener("click", useHint);
 $("btn-quit").addEventListener("click", () => {
-  save(); S = null; renderHUD();
+  if(!S) return;
+  save();
+  S = null;
+  busy = false;
+  renderHUD();
   $("btn-continue").hidden = false;
   show("screen-intro");
 });
 $("answer-input").addEventListener("keydown", e => {
-  if(e.key === "Enter"){ e.preventDefault(); submitAnswer(); }
+  if(e.key === "Enter"){ e.preventDefault(); submitWritten(); }
 });
 $("name-input").addEventListener("keydown", e => {
   if(e.key === "Enter"){ e.preventDefault(); $("btn-start").click(); }
