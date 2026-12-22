@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El último commit · La Mazmorra de Python</title>
+<style>
+  :root{
+    --stone:#1c1710; --stone2:#2a2118; --wall:#3a2d1e;
+    --parchment:#f3e5c3; --parchment-dim:#cbbd97;
+    --torch:#ffb347; --torch2:#ff8c42;
+    --py-blue:#4b8bbe; --py-yellow:#ffd43b;
+    --hp:#e4572e; --good:#8ac926; --bad:#e4572e;
+    --ink:#241a0e;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 0%, rgba(255,150,50,.16), transparent 60%),
+      radial-gradient(ellipse 50% 35% at 85% 10%, rgba(75,139,190,.14), transparent 60%),
+      repeating-linear-gradient(0deg, transparent 0 46px, rgba(0,0,0,.25) 46px 48px),
+      repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,.25) 46px 48px),
+      var(--stone);
+    color:var(--parchment);
+    min-height:100vh;
+    padding:18px 14px 48px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  /* ------- Cabecera / HUD ------- */
+  header{text-align:center;margin-bottom:6px}
+  .sigil{font-size:2.2rem;line-height:1}
+  h1.game-title{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(1.5rem,4.5vw,2.4rem);
+    margin:4px 0 2px; letter-spacing:.5px; color:var(--parchment);
+    text-shadow:0 2px 0 #000, 0 0 22px rgba(255,150,50,.35);
+  }
+  .subtitle{color:var(--parchment-dim);font-size:.95rem;margin:0}
+  .hud{
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+    margin:14px auto 4px;max-width:640px;
+  }
+  .chip{
+    background:var(--stone2);border:2px solid var(--wall);
+    border-radius:999px;padding:6px 14px;font-weight:700;font-size:.92rem;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .chip.hearts{color:#ff9d76}
+  .chip.stars{color:var(--py-yellow)}
+  .chip.door{color:#9fc7e8}
+  .map{display:flex;gap:4px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+  .map span{
+    width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+    background:var(--stone2);border:2px solid var(--wall);font-size:.72rem;font-weight:700;color:var(--parchment-dim);
+  }
+  .map span.done{background:#334d16;border-color:#5b8a2a;color:#d7f0a8}
+  .map span.now{background:#4a3208;border-color:var(--torch);color:var(--torch);box-shadow:0 0 10px rgba(255,160,60,.45)}
+  .map span.boss{width:auto;padding:0 8px}
+  /* ------- Pantallas ------- */
+  .screen{display:none}
+  .screen.active{display:block;animation:fadein .35s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .panel{
+    background:linear-gradient(180deg,#2e2317,#241a10);
+    border:3px solid var(--wall);border-radius:var(--radius);
+    box-shadow:0 14px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,220,160,.08);
+    padding:22px 20px;margin-top:16px;
+  }
+  .panel h2{font-family:Georgia,serif;margin:0 0 8px;font-size:1.45rem}
+  .panel p{color:var(--parchment-dim);line-height:1.55;margin:8px 0}
+  .panel p strong{color:var(--parchment)}
+  .temario{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:12px 0 4px;font-size:.9rem;color:var(--parchment-dim)}
+  .temario b{color:var(--py-yellow);font-family:ui-monospace,Consolas,monospace;font-weight:700}
+  @media(max-width:560px){.temario{grid-template-columns:1fr}}
+  label.field{display:block;font-weight:700;margin:16px 0 6px}
+  input[type=text],input[type=password]{
+    width:100%;padding:13px 14px;font-size:1.05rem;border-radius:10px;
+    border:2px solid var(--wall);background:#171008;color:var(--parchment);
+    outline:none;
+  }
+  input:focus{border-color:var(--torch);box-shadow:0 0 0 3px rgba(255,160,60,.25)}
+  .btn{
+    font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;
+    border-radius:10px;border:2px solid #00000055;padding:12px 20px;
+    background:linear-gradient(180deg,var(--torch),var(--torch2));color:#2b1600;
+    box-shadow:0 4px 0 #7a3d00, 0 8px 16px rgba(0,0,0,.4);
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a3d00}
+  .btn.secondary{background:var(--stone2);color:var(--parchment);border-color:var(--wall);box-shadow:0 4px 0 #000}
+  .btn.ghost{background:transparent;color:var(--parchment-dim);border-color:var(--wall);box-shadow:none}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:focus-visible{outline:3px solid var(--py-yellow);outline-offset:2px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .row .btn{flex:1 1 auto}
+  /* ------- Sala ------- */
+  .room-head{display:flex;align-items:flex-start;gap:12px}
+  .room-icon{font-size:2.4rem;line-height:1}
+  .room-tag{
+    display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:.8rem;font-weight:700;
+    background:#101c2c;border:1.5px solid var(--py-blue);color:#9fc7e8;border-radius:8px;padding:3px 9px;margin-bottom:6px;
+  }
+  .prompt{font-size:1.08rem;color:var(--parchment);line-height:1.6}
+  .prompt .big{font-size:1.35rem;font-weight:800;color:var(--torch)}
+  pre.code{
+    background:#14100b;border:2px solid #000;border-left:5px solid var(--py-yellow);
+    border-radius:10px;padding:14px 16px;overflow-x:auto;margin:14px 0 4px;
+    font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.92rem;line-height:1.55;color:#e8d9b0;
+  }
+  pre.code .kw{color:#7cc4ff} pre.code .fn{color:var(--py-yellow)} pre.code .cm{color:#8a7a55;font-style:italic} pre.code .st{color:#b5e48c}
+  .nums-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .nums-list span{background:#101c2c;border:1.5px solid var(--py-blue);color:#cfe6ff;border-radius:8px;padding:4px 10px;font-family:ui-monospace,Consolas,monospace;font-weight:700}
+  .nums-list span.max-now{background:#3d2c05;border-color:var(--torch);color:var(--torch)}
+  .dice{display:flex;gap:14px;justify-content:center;margin:14px 0}
+  .die{
+    width:74px;height:74px;border-radius:14px;background:var(--parchment);color:var(--ink);
+    display:grid;place-items:center;font-size:2.2rem;font-weight:900;
+    box-shadow:0 6px 0 #8a7648, 0 10px 18px rgba(0,0,0,.5);
+  }
+  .die.rolling{animation:roll .5s ease}
+  @keyframes roll{0%{transform:rotate(0) scale(1)}30%{transform:rotate(40deg) scale(1.15)}60%{transform:rotate(-30deg) scale(.92)}100%{transform:rotate(0) scale(1)}}
+  .feedback{min-height:1.5em;margin-top:14px;font-weight:700;font-size:1.02rem;line-height:1.5}
+  .feedback.ok{color:#b5e48c}.feedback.bad{color:#ff9d76}.feedback.info{color:var(--parchment-dim)}
+  .hint-box{
+    display:none;margin-top:12px;background:#221806;border:2px dashed var(--torch);
+    border-radius:10px;padding:12px 14px;color:#ffd9a0;line-height:1.55;
+  }
+  .hint-box.show{display:block}
+  .boss-progress{display:flex;gap:6px;margin:6px 0 2px}
+  .boss-progress i{flex:1;height:12px;border-radius:6px;background:var(--stone2);border:1.5px solid var(--wall)}
+  .boss-progress i.hit{background:#5b8a2a;border-color:#8ac926}
+  .boss-progress i.miss{background:#6e2413;border-color:var(--hp)}
+  .final-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .final-stats .stat{background:#171008;border:2px solid var(--wall);border-radius:12px;padding:14px;text-align:center}
+  .final-stats .stat b{display:block;font-size:1.6rem;color:var(--torch)}
+  .final-stats .stat span{color:var(--parchment-dim);font-size:.85rem}
+  .rango{font-family:Georgia,serif;font-size:1.5rem;text-align:center;color:var(--py-yellow);margin:6px 0}
+  .shake{animation:shake .45s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+  kbd{background:#000;border:1px solid #555;border-bottom-width:3px;border-radius:5px;padding:0 6px;font-size:.85em}
+  footer{text-align:center;color:#8a7a55;font-size:.82rem;margin-top:22px;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="sigil" aria-hidden="true">🐍⚔️</div>
+    <h1 class="game-title">El último commit</h1>
+    <p class="subtitle">La Mazmorra de Python · un roguelike para aprender jugando</p>
+    <div class="hud" id="hud" hidden>
+      <span class="chip" id="hud-name"></span>
+      <span class="chip hearts" id="hud-lives"></span>
+      <span class="chip stars" id="hud-points"></span>
+      <span class="chip door" id="hud-room"></span>
+    </div>
+    <div class="map" id="map" aria-label="Progreso de salas"></div>
+  </header>
+
+  <!-- ============ INTRO ============ -->
+  <section class="screen active" id="screen-intro">
+    <div class="panel">
+      <h2>Despiertas en la mazmorra… pero esta vez no hay SQL: hay Python</h2>
+      <p>El <strong>Guardián del Último Commit</strong> ha roto el código y solo quien domine el
+      temario podrá salir. Cada sala es un ejercicio de tu temario disfrazado de enemigo.</p>
+      <p>❤ Tienes <strong>3 vidas</strong>: cada error te quita una. ⭐ Acertar suma puntos.
+      💡 Pedir una pista resta <strong>20 pts</strong>. Si te quedas sin vidas… <em>game over</em>.</p>
+
+      <div class="temario" aria-label="Temario">
+        <span><b>abs()</b> · diferencia de edades <i>(ej1)</i></span>
+        <span><b>round()</b> · notas redondeadas <i>(ej2)</i></span>
+        <span><b>max()</b> · el número más grande <i>(ej3)</i></span>
+        <span><b>math.sqrt()</b> · raíz segura <i>(ej4)</i></span>
+        <span><b>pow()</b> · potencias <i>(ej5)</i></span>
+        <span><b>len()</b> · contraseña ≥ 8 <i>(ej6)</i></span>
+        <span><b>upper()/lower()</b> · gritar o susurrar <i>(ej7)</i></span>
+        <span><b>strip()</b> · limpiador de nombres <i>(ej8)</i></span>
+        <span><b>replace()</b> · censurar <i>(ej9)</i></span>
+        <span><b>split()</b> · contar palabras <i>(ej10)</i></span>
+        <span><b>random</b> · simulador de dados <i>(práctica)</i></span>
+        <span>👹 <b>Jefe final</b> · todo mezclado</span>
+      </div>
+
+      <label class="field" for="name-input">¿Cómo te llamas, aventurero/a?</label>
+      <input type="text" id="name-input" placeholder="Escribe tu nombre…" maxlength="24" autocomplete="off">
+      <div class="row">
+        <button class="btn" id="btn-start">🕳 Entrar en la mazmorra</button>
+        <button class="btn secondary" id="btn-continue" hidden>↩ Continuar partida</button>
+      </div>
+      <p style="font-size:.85rem">Consejo: pulsa <kbd>Enter</kbd> para responder. Tu progreso se guarda en este navegador.</p>
+    </div>
+  </section>
+
+  <!-- ============ SALA ============ -->
+  <section class="screen" id="screen-room">
+    <div class="panel" id="room-panel">
+      <div class="room-head">
+        <div class="room-icon" id="room-icon">🚪</div>
+        <div>
+          <span class="room-tag" id="room-tag">ej1 · abs()</span>
+          <h2 id="room-title" style="margin:0">Sala 1</h2>
+        </div>
+      </div>
+      <div id="room-body" style="margin-top:12px"></div>
+      <pre class="code" id="room-code" aria-label="Código Python de referencia"></pre>
+      <div id="room-extra"></div>
+      <div class="hint-box" id="hint-box"></div>
+      <label class="field" for="answer-input" id="answer-label">Tu respuesta</label>
+      <input type="text" id="answer-input" placeholder="Escribe tu respuesta…" autocomplete="off">
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      <div class="row">
+        <button class="btn" id="btn-answer">▶ Responder</button>
+        <button class="btn secondary" id="btn-hint">💡 Pista (−20 pts)</button>
+        <button class="btn ghost" id="btn-quit">Guardar y salir</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FIN ============ -->
+  <section class="screen" id="screen-end">
+    <div class="panel" style="text-align:center">
+      <div id="end-icon" style="font-size:3rem">🏆</div>
+      <h2 id="end-title">¡Has escapado!</h2>
+      <p id="end-text"></p>
+      <div class="rango" id="end-rank"></div>
+      <div class="final-stats">
+        <div class="stat"><b id="stat-points">0</b><span>puntos finales</span></div>
+        <div class="stat"><b id="stat-lives">0</b><span>vidas restantes</span></div>
+        <div class="stat"><b id="stat-hints">0</b><span>pistas usadas</span></div>
+        <div class="stat"><b id="stat-rooms">0</b><span>salas superadas</span></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btn-restart">🔁 Jugar otra vez</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Inspirado en los juegos SQL de los alumnos (vidas, puntos, salas, pistas y jefe final)<br>
+    con el temario <b>ej1–ej10</b> + <b>simulador de dados</b> · Hecho en HTML/CSS/JS, sin librerías.
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   EL ÚLTIMO COMMIT · La Mazmorra de Python  (versión HTML)
+   Cada sala = un ejercicio del temario, con valores aleatorios.
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = arr => arr[rnd(0, arr.length - 1)];
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* ---------- Estado ---------- */
+const SAVE_KEY = "mazmorra-python-save-v1";
+let S = null; // {name, lives, points, room, hints, bossHits[], bossStep, bossLives...}
+
+function newGame(name){
+  return { name, lives:3, points:0, room:0, hints:0,
+           bossStep:0, bossResults:[], hintUsed:false };
+}
+function save(){
+  if(!S) return;
+  localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+}
+function loadSave(){
+  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function clearSave(){ localStorage.removeItem(SAVE_KEY); }
+
+/* ---------- HUD / mapa ---------- */
+const TOTAL_ROOMS = 11;
+function renderMap(){
+  const m = $("map"); m.innerHTML = "";
+  for(let i=0;i<TOTAL_ROOMS;i++){
+    const sp = document.createElement("span");
+    sp.textContent = i+1;
+    if(S){
+      if(i < S.room) sp.className = "done";
+      else if(i === S.room) sp.className = "now";
+    }
+    m.appendChild(sp);
+  }
+  const boss = document.createElement("span");
+  boss.textContent = "👹"; boss.className = "boss";
+  if(S && S.room >= TOTAL_ROOMS) boss.classList.add("now");
+  m.appendChild(boss);
+}
+function renderHUD(){
+  $("hud").hidden = !S;
+  if(!S){ renderMap(); return; }
+  $("hud-name").textContent = "👤 " + S.name;
+  $("hud-lives").textContent = "❤".repeat(Math.max(0,S.lives)) + "🤍".repeat(Math.max(0,3-S.lives)) + ` ${S.lives}/3`;
+  $("hud-points").textContent = "⭐ " + S.points + " pts";
+  $("hud-room").textContent = S.room >= TOTAL_ROOMS ? "🚪 Jefe final 👹" : `🚪 Sala ${S.room+1}/${TOTAL_ROOMS} + 👹`;
+  renderMap();
+}
+
+/* ---------- Pantallas ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ============================================================
+   SALAS — cada generador devuelve:
+   { tag, title, icon, prompt(html), code, hint, answer, type?, extra?(), check?(valor) }
+   answer: valor esperado (string normalizado) o check personalizado.
+   ============================================================ */
+const ROOMS = [
+  { /* ej1 · abs() */
+    tag:"ej1 · abs()", icon:"👵", title:"El guardián de las edades",
+    setup(){
+      const a = rnd(10,70), b = rnd(10,70);
+      this.prompt = `Un guardián bloquea la puerta. La primera viajera tiene <span class="big">${a} años</span>
+        y el segundo viajero <span class="big">${b} años</span>.<br>¿Cuántos años se llevan? (sin usar el signo)`;
+      this.code = `<span class="cm"># ej1: diferencia con abs()</span>\ndiferencia = <span class="fn">abs</span>(${a} - ${b})`;
+      this.hint = `Usa <b>abs(a - b)</b>: abs() devuelve el valor absoluto, siempre positivo.`;
+      this.answer = String(Math.abs(a-b));
+    }
+  },
+  { /* ej2 · round() */
+    tag:"ej2 · round()", icon:"⚖️", title:"El tribunal de las notas",
+    setup(){
+      const n = Math.round((2 + Math.random()*7.4)*10)/10;
+      this.prompt = `El tribunal solo acepta notas enteras. La nota del examen es
+        <span class="big">${n.toFixed(1)}</span>.<br>¿Cuál es la nota redondeada?`;
+      this.code = `<span class="cm"># ej2: redondear con round()</span>\nnota_redondeada = <span class="fn">round</span>(${n.toFixed(1)})`;
+      this.hint = `<b>round(4.6)</b> == 5: redondea al entero más cercano (el .5 sube). Y recuerda: ≥5 aprueba.`;
+      this.answer = String(Math.round(n));
+    }
+  },
+  { /* ej3 · max() */
+    tag:"ej3 · max()", icon:"🗿", title:"La cámara del máximo",
+    setup(){
+      const k = rnd(3,5), nums = Array.from({length:k}, () => rnd(1,50));
+      const mx = Math.max(...nums);
+      this.prompt = `Estos números han cruzado la cámara, uno a uno:<br>
+        <span class="nums-list">${nums.map(n=>`<span>${n}</span>`).join("")}</span>
+        ¿Cuál fue el <span class="big">número mayor</span> de todos?`;
+      this.code = `<span class="cm"># ej3: seguir el máximo con max()</span>\nmaximo = <span class="fn">max</span>(maximo, num)`;
+      this.hint = `Compara cada número con el máximo actual guardado: <b>max(maximo, num)</b>.`;
+      this.answer = String(mx);
+    }
+  },
+  { /* ej4 · math.sqrt() */
+    tag:"ej4 · math.sqrt()", icon:"🕳️", title:"El abismo de la raíz",
+    setup(){
+      const r = rnd(3,15), n = r*r;
+      this.prompt = `La raíz cuadrada de un negativo no existe (por eso el temario protege con
+        <b>try/except</b>).<br>¿Cuál es la raíz cuadrada de <span class="big">${n}</span>?`;
+      this.code = `<span class="cm"># ej4: raíz segura</span>\n<span class="kw">import</span> math\nraiz = math.<span class="fn">sqrt</span>(${n})`;
+      this.hint = `Piensa qué número multiplicado por sí mismo da ${n}. Ej.: math.sqrt(81) == 9.0`;
+      this.answer = String(r);
+    }
+  },
+  { /* ej5 · pow() */
+    tag:"ej5 · pow()", icon:"🔥", title:"La forja de potencias",
+    setup(){
+      const b = rnd(2,9), e = rnd(2,4), res = Math.pow(b,e);
+      this.prompt = `El herrero necesita una potencia exacta para abrir la forja.<br>
+        Calcula <span class="big">pow(${b}, ${e})</span>${res>100 ? " — ¡será un número grande! 🔥" : ""}`;
+      this.code = `<span class="cm"># ej5: potencias con pow()</span>\nresultado = <span class="fn">pow</span>(${b}, ${e})`;
+      this.hint = `<b>pow(base, exponente)</b> multiplica la base por sí misma «exponente» veces: pow(2, 5) == 32.`;
+      this.answer = String(res);
+    }
+  },
+  { /* ej6 · len() */
+    tag:"ej6 · len()", icon:"🪞", title:"La contraseña del espejo",
+    setup(){
+      const words = ["dragón","murciélago","estrella","sol","luna","castillo","eco"];
+      const w = pick(words);
+      this.prompt = `El espejo solo se abre ante una contraseña de <span class="big">8 o más caracteres</span>.<br>
+        Susurra la palabra <b>«${w}»</b> repetida hasta alcanzar los 8 caracteres (la respuesta debe tener 8+ letras).`;
+      this.code = `<span class="cm"># ej6: longitud mínima con len()</span>\n<span class="kw">if</span> <span class="fn">len</span>(contrasena) >= 8:`;
+      this.hint = `<b>len('contraseña')</b> cuenta los caracteres. Repite «${w}» hasta llegar, ¡y cuenta!`;
+      this.answer = w + w; // check personalizado abajo (basta longitud >= 8)
+      this.check = v => v.trim().length >= 8;
+      this.type = "password-len";
+    }
+  },
+  { /* ej7 · upper/lower */
+    tag:"ej7 · upper() / lower()", icon:"📣", title:"Gritar o susurrar",
+    setup(){
+      const w = pick(["dragón","eco","murciélago","sol","tormenta","luz","avalancha"]);
+      const gritar = w.length > 5;
+      this.prompt = `Si la palabra es <b>larga (&gt;5)</b>, ¡grita! Si es corta, susurra.<br>
+        Palabra: <span class="big">«${w}»</span> (${w.length} letras)`;
+      this.code = `<span class="cm"># ej7: gritar o susurrar</span>\n<span class="kw">if</span> <span class="fn">len</span>(palabra) > 5: palabra.<span class="fn">upper</span>()\n<span class="kw">else</span>: palabra.<span class="fn">lower</span>()`;
+      this.hint = `<b>palabra.upper()</b> grita todo en MAYÚSCULAS; <b>palabra.lower()</b> susurra en minúsculas. Fíjate en la longitud.`;
+      this.answer = gritar ? w.toUpperCase() : w.toLowerCase();
+    }
+  },
+  { /* ej8 · strip() */
+    tag:"ej8 · strip()", icon:"🧹", title:"El limpiador de nombres",
+    setup(){
+      const name = pick(["Ana","Luis","María","Pedro"]);
+      const dirty = "   " + name + "   ";
+      this.prompt = `La puerta compara nombres, pero el tuyo llega con espacios de más:
+        <span class="big">«${esc(dirty)}»</span><br>Escribe el nombre limpio.`;
+      this.code = `<span class="cm"># ej8: limpiar con strip()</span>\nlimpio = nombre.<span class="fn">strip</span>()`;
+      this.hint = `<b>'  Ana  '.strip()</b> == 'Ana': quita los espacios de los extremos.`;
+      this.answer = name;
+    }
+  },
+  { /* ej9 · replace() */
+    tag:"ej9 · replace()", icon:"🤬", title:"El censor del pasillo",
+    setup(){
+      const frase = pick(["Ese tonto del pasillo otra vez","No seas tonto, abre la puerta","El tonto guardián vigila todo"]);
+      this.prompt = `Una palabra prohibida bloquea el pasillo. Censúrala con <b>****</b>:<br>
+        <span class="big">«${esc(frase)}»</span>`;
+      this.code = `<span class="cm"># ej9: censurar con replace()</span>\nfrase.<span class="fn">replace</span>(<span class="st">"tonto"</span>, <span class="st">"****"</span>)`;
+      this.hint = `Sustituye <b>tonto</b> por <b>****</b> en toda la frase: frase.replace("tonto", "****").`;
+      this.answer = frase.replace(/tonto/g, "****");
+    }
+  },
+  { /* ej10 · split() */
+    tag:"ej10 · split() + len()", icon:"📜", title:"El contador de palabras",
+    setup(){
+      const frase = pick(["el dragón duerme bajo la montaña","hola",
+        "la puerta se abre con una contraseña secreta","corre","uno dos tres cuatro cinco seis"]);
+      const n = frase.split(" ").length;
+      this.prompt = `El pergamino mostrará si la frase es larga o corta:<br>
+        <span class="big">«${esc(frase)}»</span><br>¿Cuántas palabras tiene?`;
+      this.code = `<span class="cm"># ej10: contar con split()</span>\npalabras = frase.<span class="fn">split</span>()\n<span class="fn">len</span>(palabras)`;
+      this.hint = `<b>frase.split()</b> corta por los espacios; luego <b>len()</b> cuenta los trozos. (${n} &gt; 4 → "larga")`;
+      this.answer = String(n);
+    }
+  },
+  { /* Práctica · dados */
+    tag:"práctica · random", icon:"🎲", title:"La mesa de dados",
+    setup(){
+      this.prompt = `Tú contra la casa. Hay un <b>objetivo</b> oculto: lanza tus dos dados y acierta
+        la suma objetivo para ganar la mesa. Si nadie acierta, la mesa te perdona (con menos puntos).`;
+      this.code = `<span class="cm"># práctica: simulador de dados</span>\ndado = random.<span class="fn">randint</span>(1, 6)\nsuma = dado1 + dado2`;
+      this.hint = `Cada dado sale entre 1 y 6. Tu suma es dado1 + dado2; el objetivo también está entre 2 y 12.`;
+      this.type = "dice";
+    }
+  }
+];
+
+/* ---------- Jefe final: 6 retos encadenados ---------- */
+function bossChallenge(step){
+  switch(step){
+    case 0:{ const a=rnd(15,60), b=rnd(15,60);
+      return {prompt:`<b>Reto 1/6 · abs()</b> — abs(${a} − ${b}) =`, answer:String(Math.abs(a-b))}; }
+    case 1:{ const n=Math.round((3+Math.random()*6.4)*10)/10;
+      return {prompt:`<b>Reto 2/6 · round()</b> — round(${n.toFixed(1)}) =`, answer:String(Math.round(n))}; }
+    case 2:{ const b=rnd(2,6), e=rnd(2,3);
+      return {prompt:`<b>Reto 3/6 · pow()</b> — pow(${b}, ${e}) =`, answer:String(Math.pow(b,e))}; }
+    case 3:{ const f=pick(["la mazmorra de python es genial","salir ya"]);
+      return {prompt:`<b>Reto 4/6 · split()</b> — «${esc(f)}» ¿cuántas palabras?`, answer:String(f.split(" ").length)}; }
+    case 4:{ const w=pick(["biblioteca","eco"]);
+      return {prompt:`<b>Reto 5/6 · upper()/lower()</b> — «${w}» (${w.length} letras: ${w.length>5 ? "grita" : "susurra"})… escríbelo como toca:`, answer:(w.length>5? w.toUpperCase(): w.toLowerCase())}; }
+    default:{ const nm=pick(["Ana","Luis"]);
+      return {prompt:`<b>Reto 6/6 · strip()</b> — nombre sucio «   ${nm}   »… escríbelo limpio:`, answer:nm}; }
+  }
+}
+
+/* ---------- Render de sala ---------- */
+let current = null; // sala o reto actual
+
+function renderRoom(){
+  S.hintUsed = false;
+  $("hint-box").classList.remove("show"); $("hint-box").innerHTML = "";
+  $("feedback").textContent = ""; $("feedback").className = "feedback";
+  $("room-extra").innerHTML = "";
+  const input = $("answer-input");
+  input.value = "";
+
+  if(S.room < TOTAL_ROOMS){
+    const room = ROOMS[S.room];
+    room.setup();
+    current = room;
+    $("room-icon").textContent = room.icon;
+    $("room-tag").textContent = room.tag;
+    $("room-title").textContent = `Sala ${S.room+1} · ${room.title}`;
+    $("room-body").innerHTML = `<p class="prompt">${room.prompt}</p>`;
+    $("room-code").innerHTML = room.code;
+    $("room-code").hidden = false;
+    $("answer-label").textContent = room.type === "dice" ? "Lanza los dados para jugar" : "Tu respuesta";
+    input.placeholder = room.type === "dice" ? "(sin respuesta escrita: pulsa «Lanzar dados»)" : "Escribe tu respuesta…";
+    input.disabled = room.type === "dice";
+    $("btn-answer").textContent = room.type === "dice" ? "🎲 Lanzar dados" : "▶ Responder";
+    if(room.type === "dice") renderDiceArea(false);
+  } else {
+    renderBossStep();
+  }
+  renderHUD();
+  input.focus({preventScroll:true});
+}
+
+function renderDiceArea(rolled, data){
+  const extra = $("room-extra");
+  if(!rolled){
+    extra.innerHTML = `<div class="dice">
+      <div class="die" id="die1">🎲</div><div class="die" id="die2">🎲</div></div>
+      <p class="prompt" style="text-align:center;color:var(--parchment-dim)">Objetivo oculto entre 2 y 12… ¡a lanzar!</p>`;
+    return;
+  }
+  extra.innerHTML = `<div class="dice">
+      <div class="die rolling" id="die1">${data.d1}</div><div class="die rolling" id="die2">${data.d2}</div></div>
+    <p class="prompt" style="text-align:center">🎯 Objetivo: <span class="big">${data.objetivo}</span> ·
+      Tú: <b>${data.d1}+${data.d2}=${data.sumJ}</b> · Casa: <b>${data.c1}+${data.c2}=${data.sumC}</b></p>`;
+}
+
+function renderBossStep(){
+  const step = S.bossStep;
+  const ch = bossChallenge(step);
+  current = { prompt: ch.prompt, answer: ch.answer, type:"boss",
+    code:`<span class="cm"># jefe final: todo el temario mezclado</span>\n<span class="cm"># reten de ${step+1}/6 · necesitas 5/6 para ganar</span>`,
+    hint:`Respira y piensa en el ejercicio original (ej1–ej10). Este reto vale la vida del Guardián.` };
+  $("room-icon").textContent = "👹";
+  $("room-tag").textContent = `jefe final · reto ${step+1}/6`;
+  $("room-title").textContent = "El Guardián del Último Commit";
+  const bars = S.bossResults.map(r=>`<i class="${r}"></i>`).join("") + Array.from({length:6-S.bossResults.length},()=>"<i></i>").join("");
+  $("room-body").innerHTML = `<p class="prompt">${ch.prompt}</p><div class="boss-progress">${bars}</div>
+    <p style="color:var(--parchment-dim);margin:4px 0 0">Acierta al menos <b>5 de 6</b> para derribar al Guardián.</p>`;
+  $("room-code").innerHTML = current.code;
+  $("room-code").hidden = false;
+  $("answer-label").textContent = "Tu respuesta";
+  $("answer-input").placeholder = "Escribe tu respuesta…";
+  $("answer-input").disabled = false;
+  $("btn-answer").textContent = "▶ Responder";
+}
+
+/* ---------- Lógica de respuestas ---------- */
+function normalize(v){ return v.trim().toLowerCase(); }
+
+function loseLife(msg){
+  S.lives--;
+  const fb = $("feedback");
+  fb.className = "feedback bad";
+  fb.innerHTML = `❌ ${msg} &nbsp;❤ Vidas: ${S.lives}`;
+  $("room-panel").classList.remove("shake"); void $("room-panel").offsetWidth;
+  $("room-panel").classList.add("shake");
+  renderHUD(); save();
+  if(S.lives <= 0){ setTimeout(()=>endGame(false), 900); return true; }
+  return false;
+}
+function winPoints(n, msg){
+  S.points += n;
+  const fb = $("feedback");
+  fb.className = "feedback ok";
+  fb.innerHTML = `✅ ${msg} <b>+${n} pts</b> · ⭐ ${S.points} pts`;
+  renderHUD(); save();
+}
+
+function nextRoom(){
+  S.room++;
+  save();
+  setTimeout(()=>{ if(S){ busy=false; $("btn-answer").disabled=false; renderRoom(); } }, 1100);
+}
+
+function resolveDice(){
+  const objetivo = rnd(2,12);
+  const d1=rnd(1,6), d2=rnd(1,6), c1=rnd(1,6), c2=rnd(1,6);
+  renderDiceArea(true, {objetivo,d1,d2,c1,c2,sumJ:d1+d2,sumC:c1+c2});
+  const jWin = (d1+d2)===objetivo, cWin = (c1+c2)===objetivo;
+  if(jWin && cWin){ winPoints(50,"¡EMPATE! Ambos alcanzasteis el objetivo."); }
+  else if(jWin){ winPoints(100,"¡GANADOR: tú! 🎲"); }
+  else if(cWin){ if(!loseLife("La casa acertó el objetivo.")){ setTimeout(nextRoom,1300); } return; }
+  else { winPoints(25,"Nadie alcanzó el objetivo. La mesa te perdona."); }
+  setTimeout(nextRoom,1300);
+  return;
+}
+
+let busy = false;
+function submitAnswer(){
+  if(!S || !current || busy) return;
+  busy = true;
+  $("btn-answer").disabled = true;
+  const unlock = () => { busy = false; $("btn-answer").disabled = false; };
+  const input = $("answer-input");
+
+  if(current.type === "dice"){ resolveDice(); return; }
+
+  const val = input.value;
+  let ok;
+  if(current.type === "boss"){
+    ok = normalize(val) === normalize(current.answer);
+    S.bossResults.push(ok ? "hit" : "miss");
+    if(ok){
+      S.bossStep++;
+      winPoints(50, `Reto ${S.bossResults.length}/6 superado.`);
+      if(S.bossStep >= 6){
+        if(S.bossResults.filter(r=>r==="hit").length >= 5){ setTimeout(()=>endGame(true),1100); }
+        else { setTimeout(bossRetry,1100); }
+      } else { setTimeout(()=>{ unlock(); renderBossStep(); },1100); }
+    } else {
+      S.bossStep++;
+      const dead = loseLife(`Era «${esc(current.answer)}». El Guardián sonríe…`);
+      if(!dead){
+        if(S.bossStep >= 6){
+          if(S.bossResults.filter(r=>r==="hit").length >= 5){ setTimeout(()=>endGame(true),1100); }
+          else { setTimeout(()=>{ unlock(); bossRetry(); },1100); }
+        } else { setTimeout(()=>{ unlock(); renderBossStep(); },1100); }
+      }
+    }
+    save(); return;
+  }
+
+  if(current.check){ ok = current.check(val); }
+  else { ok = normalize(val) === normalize(current.answer); }
+
+  if(ok){
+    const pts = current.type==="password-len" ? 100 : 100;
+    winPoints(pts, "¡Correcto!");
+    setTimeout(nextRoom, 1000);
+  } else {
+    const expected = current.check ? "la contraseña debe tener 8+ caracteres (ej6)" : current.answer;
+    if(current.type === "password-len"){
+      const fb = $("feedback"); fb.className="feedback bad";
+      fb.innerHTML = `⚠ Demasiado corta (${val.trim().length}/8). El espejo te deja reintentar, sin perder vida.`;
+      unlock();
+      return;
+    }
+    const dead = loseLife(`Incorrecto. La solución era: <b>${esc(String(expected))}</b>`);
+    if(!dead) setTimeout(nextRoom, 1300);
+  }
+}
+
+function bossRetry(){
+  if(!S) return;
+  S.bossStep = 0; S.bossResults = [];
+  renderBossStep();
+  const fb = $("feedback"); fb.className="feedback info";
+  fb.textContent = "El Guardián se recompone… ¡otra vez! (sus retos cambian en cada intento)";
+  save();
+}
+
+/* ---------- Pista ---------- */
+$("btn-hint").addEventListener("click", () => {
+  if(!S || !current || S.hintUsed) return;
+  S.hintUsed = true; S.hints++;
+  S.points = Math.max(0, S.points - 20);
+  const box = $("hint-box");
+  box.innerHTML = `💡 <b>Pista (−20 pts):</b> ${current.hint}`;
+  box.classList.add("show");
+  $("btn-hint").disabled = true;
+  renderHUD(); save();
+});
+
+/* ---------- Fin de partida ---------- */
+function rankFor(p){ return p>=1100 ? "🏆 LEYENDA" : p>=900 ? "⭐ EXPERTO" : p>=600 ? "🗺️ AVENTURERO" : "🌱 APRENDIZ"; }
+function endGame(won){
+  const roomsDone = won ? TOTAL_ROOMS+1 : Math.min(S.room, TOTAL_ROOMS);
+  $("end-icon").textContent = won ? "🏆" : "💀";
+  $("end-title").textContent = won ? "¡Has escapado!" : "GAME OVER";
+  $("end-text").innerHTML = won
+    ? `<strong>${esc(S.name)}</strong> ha derrotado al Guardián y restaurado el último commit. 🐍`
+    : `<strong>${esc(S.name)}</strong> se quedó sin vidas. Consejo: vuelve a los ejercicios ej1–ej10 y reinténtalo. Un commit fallido no es el final… si haces <em>git revert</em> 😉`;
+  $("end-rank").textContent = won ? "Rango: " + rankFor(S.points) : "";
+  $("stat-points").textContent = S.points;
+  $("stat-lives").textContent = Math.max(0,S.lives);
+  $("stat-hints").textContent = S.hints;
+  $("stat-rooms").textContent = roomsDone;
+  clearSave();
+  const finished = S; S = null;
+  renderHUD();
+  show("screen-end");
+  $("btn-restart").focus({preventScroll:true});
+  // restauramos nombre para el próximo inicio
+  $("name-input").value = finished ? finished.name : "";
+}
+
+/* ---------- Inicio / eventos ---------- */
+function startGame(name){
+  S = newGame(name);
+  save();
+  $("screen-intro").classList.remove("active");
+  show("screen-room");
+  $("btn-hint").disabled = false;
+  // re-habilitar botón pista en cada sala (renderRoom lo controla vía hintUsed)
+  renderRoom();
+  const obs = new MutationObserver(()=>{ $("btn-hint").disabled = S ? S.hintUsed : true; });
+  obs.observe($("hint-box"), {attributes:true, attributeFilter:["class"]});
+}
+// al entrar en cada sala, el botón de pista debe estar activo
+const _renderRoom = renderRoom;
+renderRoom = function(){ _renderRoom(); if(S) $("btn-hint").disabled = S.hintUsed; };
+
+$("btn-start").addEventListener("click", () => {
+  let name = $("name-input").value.trim(); // ej8: strip()
+  if(name.length < 1) name = "Aventurero";   // ej6: len()
+  if(name.toLowerCase() === "ana"){          // ej8: saludo especial
+    const fb = document.createElement("p");
+    fb.innerHTML = "💬 ¡Hola Ana, qué alegría verte!";
+    fb.style.color = "#b5e48c"; fb.style.fontWeight = "700";
+    $("name-input").after(fb);
+    setTimeout(()=>fb.remove(), 2500);
+  }
+  startGame(name);
+});
+$("btn-continue").addEventListener("click", () => {
+  const saved = loadSave();
+  if(!saved) return;
+  S = saved;
+  show("screen-room");
+  renderRoom();
+});
+$("btn-restart").addEventListener("click", () => {
+  S = null; renderHUD();
+  $("btn-continue").hidden = !loadSave();
+  show("screen-intro");
+  $("name-input").focus();
+});
+$("btn-answer").addEventListener("click", submitAnswer);
+$("btn-quit").addEventListener("click", () => {
+  save(); S = null; renderHUD();
+  $("btn-continue").hidden = false;
+  show("screen-intro");
+});
+$("answer-input").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); submitAnswer(); }
+});
+$("name-input").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); $("btn-start").click(); }
+});
+
+/* ---------- Arranque ---------- */
+renderHUD();
+if(loadSave()) $("btn-continue").hidden = false;
+</script>
+</body>
+</html>
